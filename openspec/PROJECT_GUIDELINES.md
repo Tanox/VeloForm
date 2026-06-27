@@ -1,8 +1,8 @@
 # Veloform 项目开发指南
 
 > **路径**: `/openspec/PROJECT_GUIDELINES.md`  
-> **版本**: v3.4.1  
-> **更新日期**: 2026-05-05
+> **版本**: v3.8.0  
+> **更新日期**: 2026-06-27
 
 ## 概述
 
@@ -28,7 +28,7 @@
 3. **配置环境变量**：
    ```bash
    cp .env.example .env
-   # 编辑 .env 填入 Firebase 配置
+   # 编辑 .env 填入 Supabase 配置
    ```
 
 4. **启动开发服务器**：
@@ -70,7 +70,7 @@ refactor/<描述>    - 代码重构
 
 **示例**：
 - `feature/add-suspension-selector`
-- `fix/firebase-auth-error-handling`
+- `fix/supabase-auth-error-handling`
 - `docs/update-api-specification`
 
 ### 提交流程
@@ -185,7 +185,7 @@ Veloform 采用分层文档体系：
 
 - **[openspec/README.md](./openspec/README.md)** - 规范索引入口
 - **架构规范** - 架构设计、数据流、组件设计
-- **API 规范** - Firestore 接口、数据模型
+- **API 规范** - Supabase 接口、数据模型
 - **开发规范** - 编码标准、测试规范
 - **部署规范** - 环境配置、部署流程
 
@@ -273,16 +273,16 @@ npm run test -- --coverage  # 生成覆盖率报告
    ```
 
 2. **填写配置**：
-   编辑 `.env` 文件，填入 Firebase 配置
+   编辑 `.env` 文件，填入 Supabase 配置
 
 3. **Git 忽略**：
    `.gitignore` 已配置忽略 `.env*` 文件
 
-### Firebase 配置获取
+### Supabase 配置获取
 
-1. 访问 [Firebase Console](https://console.firebase.google.com/)
+1. 访问 [Supabase Dashboard](https://supabase.com/dashboard)
 2. 选择项目 > Project Settings
-3. 在 "Your apps" 中找到 Web App 配置
+3. 在 "API Keys" 中找到 URL 和 anon key
 4. 复制对应值到 `.env` 文件
 
 ---
@@ -298,9 +298,9 @@ if (isPlatformBrowser(this.platformId)) {
 }
 ```
 
-### Q: 如何处理 Firebase 认证错误？
+### Q: 如何处理 Supabase 认证错误？
 
-A: 参考 [Firestore API 规范](./openspec/api/firestore.md) 中的错误处理模式。
+A: 参考 [Supabase API 规范](./openspec/api/supabase.md) 中的错误处理模式。
 
 ### Q: Bundle Size 超出预算怎么办？
 
@@ -320,5 +320,5 @@ A:
 ---
 
 **文档路径**: `/openspec/PROJECT_GUIDELINES.md`  
-**最后更新**: 2026-05-05  
-**版本**: v3.4.1
+**最后更新**: 2026-06-27  
+**版本**: v3.8.0

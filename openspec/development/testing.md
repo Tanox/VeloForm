@@ -303,11 +303,11 @@ describe('calculateWeight', () => {
 
 ## Jest Mock 策略
 
-### 1. Mock Firebase/外部 SDK
+### 1. Mock Supabase/外部 SDK
 
 ```typescript
-// mocks/firebase.ts
-export const mockFirebaseAuth = {
+// mocks/supabase.ts
+export const mockSupabaseAuth = {
   currentUser: null,
   onAuthStateChanged: vi.fn((callback) => {
     callback(null);
@@ -317,8 +317,8 @@ export const mockFirebaseAuth = {
   signOut: vi.fn()
 };
 
-export const mockFirebaseFirestore = {
-  getFirestore: vi.fn(() => ({})),
+export const mockSupabaseSupabase = {
+  getSupabase: vi.fn(() => ({})),
   collection: vi.fn(() => ({
     addDoc: vi.fn(),
     getDocs: vi.fn()
@@ -326,9 +326,9 @@ export const mockFirebaseFirestore = {
   doc: vi.fn()
 };
 
-vi.mock('@/lib/firebase', () => ({
-  auth: mockFirebaseAuth,
-  db: mockFirebaseFirestore,
+vi.mock('@/lib/supabase', () => ({
+  auth: mockSupabaseAuth,
+  db: mockSupabaseSupabase,
   googleProvider: {}
 }));
 ```
@@ -340,9 +340,9 @@ vi.mock('@/lib/firebase', () => ({
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useAuth } from './useAuth';
-import * as firebase from '@/lib/firebase';
+import * as supabase from '@/lib/supabase';
 
-vi.mock('@/lib/firebase');
+vi.mock('@/lib/supabase');
 
 describe('useAuth', () => {
   beforeEach(() => {
@@ -356,7 +356,7 @@ describe('useAuth', () => {
 
   it('should set user on successful login', async () => {
     const mockUser = { uid: '123', email: 'test@example.com' };
-    (firebase.auth.signInWithPopup as any).mockResolvedValueOnce({
+    (supabase.auth.signInWithPopup as any).mockResolvedValueOnce({
       user: mockUser
     });
 
@@ -592,7 +592,7 @@ npm run test -- --coverage
 
 4. **Mock 外部依赖**：
    ```typescript
-   vi.mock('@/lib/firebase', () => ({
+   vi.mock('@/lib/supabase', () => ({
      auth: {
        signInWithPopup: vi.fn()
      }
@@ -722,9 +722,9 @@ jobs:
 
 - [开发规范](./coding-standards.md)
 - [架构概览](../architecture/overview.md)
-- [API 规范](../api/firestore.md)
+- [API 规范](../api/supabase.md)
 
 ---
 
 **最后更新**: 2026-05-26
-**版本**: v3.4.1
+**版本**: v3.8.0

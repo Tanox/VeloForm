@@ -425,7 +425,7 @@ Veloform 当前设计已经达到优秀水平，具有:
 ### ✅ 已完成
 
 1. **安全加固** - 完整实施
-   - 新建 `firestore.rules` Firestore 安全规则文件
+   - 新建 `supabase.rules` Supabase 安全规则文件
    - `shareable-config.ts` 添加 Zod schema 验证
    - `middleware.ts` 添加严格 CSP、Permissions-Policy 安全头
    - 分享链接 URL 参数最大长度限制（防止 DoS）

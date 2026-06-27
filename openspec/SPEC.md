@@ -1,14 +1,14 @@
 # Veloform 规范概览
 
 > **路径**: `/openspec/SPEC.md`  
-> **版本**: v3.6.1  
-> **更新日期**: 2026-06-04
+> **版本**: v3.8.0  
+> **更新日期**: 2026-06-27
 
 ## 概述
 
 本文档是 Veloform 项目规范体系的核心概览，提供技术栈、架构原则、目录结构和核心规范的快速参考。详细内容请访问 [openspec/README.md](./README.md)。
 
-Veloform 是一个本地化（EN/ZH-CN）、高性能的自行车配置器，支持 **公路车**、**山地车** 和 **折叠车** 三类车型的自定义构建模拟。具备 Firebase 后端持久化和静态部署。
+Veloform 是一个本地化（EN/ZH-CN）、高性能的自行车配置器，支持 **公路车**、**山地车** 和 **折叠车** 三类车型的自定义构建模拟。具备 Supabase 后端持久化和静态部署。
 
 - **生产地址**: `https://veloform.app`
 - **代码仓库**: `https://github.com/sutchan/Veloform`
@@ -23,7 +23,7 @@ Veloform 是一个本地化（EN/ZH-CN）、高性能的自行车配置器，支
 | **语言** | React | ^18.2.0 |
 | **状态管理** | Zustand | ^4.5.0 |
 | **样式** | Tailwind CSS | ^3.4.0 |
-| **后端/数据库** | Firebase | ^10.0.0 |
+| **后端/数据库** | Supabase | ^2.45.0 |
 | **动画** | Framer Motion | ^10.16.4 |
 | **图标** | Lucide React | ^0.294.0 |
 | **部署** | Vercel / EdgeOne Pages | — |
@@ -38,7 +38,7 @@ Veloform 是一个本地化（EN/ZH-CN）、高性能的自行车配置器，支
 2. **单向数据流** - 使用 Zustand 实现可预测的状态管理
 3. **响应式设计** - 移动优先的响应式布局
 4. **组件化架构** - 扁平化的 UI 组件架构
-5. **服务层分离** - Firebase 服务与业务逻辑分离
+5. **服务层分离** - Supabase 服务与业务逻辑分离
 6. **客户端安全** - 客户端专用组件使用 `use client` 指令
 
 详细架构设计见：
@@ -98,8 +98,8 @@ src/
 │   ├── recommended-configs.ts  # 推荐配置
 │   ├── utils.ts                # 工具函数
 │   ├── toast.ts               # Toast 通知
-│   ├── firebase.ts             # Firebase 配置
-│   └── firebase-service.ts     # Firebase 服务
+│   ├── supabase.ts             # Supabase 配置
+│   └── supabase-service.ts     # Supabase 服务
 │
 └── types/                       # TypeScript 类型
     └── index.ts
@@ -120,13 +120,13 @@ src/
 
 ## API 接口
 
-### Firebase 服务
+### Supabase 服务
 
-- `saveConfiguration(config)` - 保存配置到 Firestore
+- `saveConfiguration(config)` - 保存配置到 Supabase
 - `getUserConfigurations()` - 获取用户配置列表
 - `deleteConfiguration(id)` - 删除配置
 
-完整 API 规范见 [Firestore API 规范](./api/firestore.md)
+完整 API 规范见 [Supabase API 规范](./api/supabase.md)
 
 ---
 
@@ -214,7 +214,7 @@ src/
 | 分类 | 文档 |
 |------|------|
 | **架构** | [概览](./architecture/overview.md) · [数据流](./architecture/data-flow.md) · [组件设计](./architecture/component-design.md) |
-| **API** | [Firestore](./api/firestore.md) · [数据模型](./api/data-models.md) |
+| **API** | [Supabase](./api/supabase.md) · [数据模型](./api/data-models.md) |
 | **开发** | [编码规范](./development/coding-standards.md) · [测试](./development/testing.md) |
 | **部署** | [环境配置](./deployment/environments.md) |
 | **DevOps** | [CI/CD 流程](./devops/ci-cd.md) |
@@ -234,6 +234,7 @@ src/
 
 | 规范版本 | 项目版本 | 更新日期 | 说明 |
 |---------|---------|---------|------|
+| v3.8.0 | 3.8.0 | 2026-06-27 | 从 Supabase 迁移至 Supabase、更新所有文档引用、统一版本号 |
 | v3.6.1 | 3.6.0 | 2026-06-04 | 更新组件文档与实际代码对齐、统一版本号 |
 | v3.6.0 | 3.6.0 | 2026-06-04 | 完善规范文档体系、统一设计系统文档、优化原型说明、新增视觉效果规范 |
 | v3.5.0 | 3.5.0 | 2026-06-03 | 新增页脚组件、深色/浅色主题切换、完整主题系统 |
@@ -247,5 +248,5 @@ src/
 
 ---
 
-**最后更新**: 2026-06-04  
-**版本**: v3.6.1
+**最后更新**: 2026-06-27  
+**版本**: v3.8.0

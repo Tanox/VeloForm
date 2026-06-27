@@ -1,7 +1,7 @@
 # 安全规范
 
 > **路径**: `/openspec/security/security-guidelines.md`  
-> **版本**: v3.4.1  
+> **版本**: v3.8.0  
 > **更新日期**: 2026-05-05
 
 ## 概述
@@ -12,16 +12,16 @@
 
 ## 1. 认证与授权
 
-### 1.1 Firebase Auth 最佳实践
+### 1.1 Supabase Auth 最佳实践
 
 #### 登录流程
-- 使用 Firebase Auth 的 `signInWithPopup()` 而非 `signInWithRedirect()`，提供更好的用户体验
+- 使用 Supabase Auth 的 `signInWithPopup()` 而非 `signInWithRedirect()`，提供更好的用户体验
 - 登录成功后立即获取 ID Token，并存储在 `localStorage` 中
 - 设置 Token 过期监听，自动刷新令牌
 
 #### 用户状态管理
 ```typescript
-// src/app/services/firebase.ts
+// src/app/services/supabase.ts
 loginWithGoogle(): Promise<UserCredential> {
   const provider = new GoogleAuthProvider();
   provider.addScope('email');
@@ -56,13 +56,13 @@ onAuthStateChanged(auth, (user) => {
 ## 2. 数据保护
 
 ### 2.1 用户数据加密
-- Firestore 数据传输自动使用 TLS 加密
+- Supabase 数据传输自动使用 TLS 加密
 - 敏感配置字段（如用户偏好）考虑客户端加密存储
 - 不要存储明文密码或敏感个人信息
 
 ### 2.2 API 密钥保护
-- Firebase 配置通过环境变量注入（Vercel Secrets）
-- 客户端 API Key 限制来源域名（Firebase 控制台配置）
+- Supabase 配置通过环境变量注入（Vercel Secrets）
+- 客户端 API Key 限制来源域名（Supabase 控制台配置）
 - 敏感 API（如 GenAI）使用后端代理，不暴露给前端
 
 ### 2.3 输入验证与过滤
@@ -80,9 +80,9 @@ function validateConfigName(name: string): boolean {
 }
 ```
 
-#### Firestore 安全规则验证
+#### Supabase 安全规则验证
 ```typescript
-// firestore.rules 中的验证
+// supabase.rules 中的验证
 function isValidConfiguration(config) {
   return config.keys().hasOnly([
     'id', 'userId', 'bikeType', 'name', 
@@ -113,7 +113,7 @@ function isValidConfiguration(config) {
 | 检查项 | 说明 | 频率 |
 |--------|------|------|
 | 依赖漏洞 | npm audit 扫描 | 每周 |
-| 访问控制 | Firestore 规则审查 | 每月 |
+| 访问控制 | Supabase 规则审查 | 每月 |
 | 代码安全 | ESLint 安全规则 | CI/CD |
 | 密钥管理 | 环境变量检查 | 部署前 |
 
@@ -127,12 +127,12 @@ function isValidConfiguration(config) {
 - 禁止使用 `eval()` 和 `new Function()`
 
 ### 4.2 CSRF 防护
-- Firebase Auth 自动处理 CSRF
+- Supabase Auth 自动处理 CSRF
 - 状态改变操作要求认证令牌
 - 关键操作（删除配置）需要二次确认
 
 ### 4.3 注入攻击防护
-- Firestore 查询使用参数化查询
+- Supabase 查询使用参数化查询
 - 禁止字符串拼接构建查询
 - 用户输入必须经过验证和清理
 
@@ -162,7 +162,7 @@ function isValidConfiguration(config) {
 
 | 类别 | 最佳实践 |
 |------|----------|
-| **认证** | 使用 Firebase Auth 的官方 SDK |
+| **认证** | 使用 Supabase Auth 的官方 SDK |
 | **数据** | 仅存储必要的用户数据 |
 | **依赖** | 定期更新并扫描漏洞 |
 | **代码** | 避免 `any` 类型，使用类型安全 |
@@ -173,4 +173,4 @@ function isValidConfiguration(config) {
 
 **文档路径**: `/openspec/security/security-guidelines.md`  
 **最后更新**: 2026-05-05  
-**版本**: v3.4.1
+**版本**: v3.8.0

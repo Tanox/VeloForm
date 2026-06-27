@@ -6,7 +6,7 @@
 
 ## Overview
 
-Veloform is an advanced bicycle configurator built with Next.js, Tailwind CSS, and powered by Firebase. It allows users to browse and customize configuration lists for different types of bicycles, including Road, Mountain (MTB), and Folding bikes.
+Veloform is an advanced bicycle configurator built with Next.js, Tailwind CSS, and powered by Supabase. It allows users to browse and customize configuration lists for different types of bicycles, including Road, Mountain (MTB), and Folding bikes.
 
 **Production URL**: [https://veloform.app](https://veloform.app)  
 **Repository**: [https://github.com/sutchan/Veloform](https://github.com/sutchan/Veloform)
@@ -38,7 +38,7 @@ For complete tech stack documentation, see [Architecture Overview](./openspec/ar
 | React | v18.2.0 | UI component library |
 | Zustand | v4.5.0 | Lightweight state management |
 | Tailwind CSS | v3.4.0 | Styling framework |
-| Firebase | v10.0.0 | Firestore database and Auth authentication |
+| Supabase | v2.45.0 | Postgres database + Row Level Security |
 | Framer Motion | v10.16.4 | Animation effects |
 | Lucide React | v0.294.0 | Icon library |
 
@@ -77,11 +77,11 @@ src/
 │       ├── ThemeToggle.tsx       # Theme toggle
 │       └── Toast.tsx             # Toast notification
 ├── lib/                          # Utility library
-│   ├── auth.ts                   # Firebase auth service
-│   ├── constants.ts              # App constants
-│   ├── env.ts                    # Environment variable validation
-│   ├── firebase-service.ts       # Firebase services
-│   ├── firebase.ts               # Firebase configuration
+    │   ├── auth.ts                   # Supabase auth service
+    │   ├── constants.ts              # App constants
+    │   ├── env.ts                    # Environment variable validation
+    │   ├── supabase-service.ts       # Supabase services
+    │   ├── supabase.ts               # Supabase client configuration
 │   ├── store.ts                  # Zustand state management
 │   ├── utils.ts                  # Utility functions
 │   ├── toast.ts                  # Toast notifications
@@ -108,7 +108,7 @@ For detailed development guidelines, see [openspec/PROJECT_GUIDELINES.md](opensp
 
 - Node.js >= 18.x
 - npm or pnpm
-- Firebase project (for backend services)
+- Supabase project (for backend services)
 
 ### Installation
 
@@ -128,7 +128,7 @@ For detailed development guidelines, see [openspec/PROJECT_GUIDELINES.md](opensp
 3. **Configure environment variables**:
    ```bash
    cp .env.example .env
-   # Edit .env and fill in your Firebase configuration
+   # Edit .env and fill in your Supabase configuration
    ```
 
 4. **Start development server**:
@@ -139,13 +139,13 @@ For detailed development guidelines, see [openspec/PROJECT_GUIDELINES.md](opensp
 5. **Open the app**:
    Visit `http://localhost:3000` in your browser
 
-### Firebase Configuration
+### Supabase Configuration
 
-1. Go to [Firebase Console](https://console.firebase.google.com/)
-2. Create a new project or select an existing one
-3. Enable Authentication (Email/Password)
-4. Enable Firestore Database
-5. Get Web App configuration from Project Settings
+1. Go to [Supabase Dashboard](https://supabase.com/dashboard)
+2. Create a new project
+3. In SQL Editor, run `supabase/migrations/20260619000000_initial_schema.sql`
+4. Enable Authentication (Email/Password and Google OAuth)
+5. Get API keys from Project Settings > API
 6. Copy the values to your `.env` file
 
 ---
@@ -211,7 +211,7 @@ MIT License
 
 ## Version
 
-Current version: **v3.7.0**  
-Last updated: 2026-06-08
+Current version: **v3.8.0**  
+Last updated: 2026-06-27
 
 For detailed changelog, see [CHANGELOG.md](./CHANGELOG.md).

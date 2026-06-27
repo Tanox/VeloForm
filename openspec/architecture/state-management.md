@@ -1,7 +1,7 @@
 # Veloform State Management Specification
 
 **文件路径**: `/workspace/openspec/architecture/state-management.md`
-**版本**: v3.4.1
+**版本**: v3.8.0
 **日期**: 2026-05-26
 **更新**: Zustand 状态管理规范
 
@@ -13,7 +13,7 @@ Zustand 是 Veloform 应用的核心状态管理解决方案，提供轻量级�
 - 处理用户认证状态（登录状态、用户 ID）
 - 控制 UI 状态（组件库显示、选择器弹窗）
 - 管理配置数据的持久化（我的配置列表）
-- 支持 Firebase 云存储与 localStorage 本地降级策略
+- 支持 Supabase 云存储与 localStorage 本地降级策略
 
 Zustand 的选择基于其极小的包体积、无 Provider 包裹需求以及 TypeScript 良好的类型推导支持，非常适合 Veloform 这类中小型应用。
 
@@ -64,7 +64,7 @@ ConfigStore 包含以下状态字段：
 | `isSaving` | `boolean` | `false` | 保存操作进行中状态 |
 | `showComponentSelector` | `boolean` | `false` | 组件选择器弹窗显示状态 |
 | `editingComponentId` | `string` | `''` | 当前正在编辑的组件 ID |
-| `userId` | `string \| null` | `null` | 当前登录用户的 Firebase UID |
+| `userId` | `string \| null` | `null` | 当前登录用户的 Supabase UID |
 
 ### BikeType 枚举
 
@@ -117,9 +117,9 @@ interface Configuration {
 | Action | 参数 | 功能描述 |
 |--------|------|----------|
 | `loadConfiguration` | `config: Configuration` | 加载完整配置，设定类型、组件、配置ID和名称 |
-| `saveConfiguration` | 无 | 异步保存当前配置到 Firebase 或降级到 localStorage |
+| `saveConfiguration` | 无 | 异步保存当前配置到 Supabase 或降级到 localStorage |
 | `deleteConfiguration` | `configId: string` | 从存储中删除指定配置 |
-| `loadMyConfigs` | `userId?: string` | 从 Firebase 加载用户的所有配置 |
+| `loadMyConfigs` | `userId?: string` | 从 Supabase 加载用户的所有配置 |
 | `setMyConfigs` | `configs: Configuration[]` | 直接设置我的配置列表 |
 | `setConfigId` | `id: string \| null` | 设置当前配置的 ID |
 | `setManualConfigName` | `name: string \| null` | 设置手动配置名称 |
@@ -213,37 +213,37 @@ const hasSavedConfig = useConfigStore(
 );
 ```
 
-## 6. Firebase 集成
+## 6. Supabase 集成
 
 ### 6.1 集成策略
 
-Veloform 采用 Firebase 作为主要云存储后端，通过 `firebase-service.ts` 模块封装所有 Firebase 操作。Store 中的异步操作采用动态导入方式，避免服务端渲染问题。
+Veloform 采用 Supabase 作为主要云存储后端，通过 `supabase-service.ts` 模块封装所有 Supabase 操作。Store 中的异步操作采用动态导入方式，避免服务端渲染问题。
 
 ```typescript
-// 动态导入 Firebase 服务
-const { saveConfigurationToFirebase } = await import('./firebase-service');
-const savedId = await saveConfigurationToFirebase(config, state.userId || undefined);
+// 动态导入 Supabase 服务
+const { saveConfigurationToSupabase } = await import('./supabase-service');
+const savedId = await saveConfigurationToSupabase(config, state.userId || undefined);
 ```
 
 ### 6.2 数据流
 
 ```
-用户操作 → Store Action → Firebase Service → Firestore
+用户操作 → Store Action → Supabase Service → Supabase
                 ↓
          UI 状态更新
 ```
 
-### 6.3 Firebase 降级策略
+### 6.3 Supabase 降级策略
 
-当 Firebase 未配置或请求失败时，系统自动降级到 localStorage 方案：
+当 Supabase 未配置或请求失败时，系统自动降级到 localStorage 方案：
 
 ```typescript
 try {
-  const { saveConfigurationToFirebase } = await import('./firebase-service');
-  const savedId = await saveConfigurationToFirebase(config, state.userId || undefined);
+  const { saveConfigurationToSupabase } = await import('./supabase-service');
+  const savedId = await saveConfigurationToSupabase(config, state.userId || undefined);
   config.id = savedId;
 } catch (error) {
-  console.warn('Firebase save failed, using local only:', error);
+  console.warn('Supabase save failed, using local only:', error);
   if (!config.id) {
     config.id = `config_${Date.now()}`;
   }
@@ -254,19 +254,19 @@ try {
 
 - 静默失败：仅记录警告日志，不阻塞用户操作
 - 本地 ID 生成：使用时间戳生成临时 ID
-- 状态同步：即使 Firebase 失败，本地状态仍会更新
+- 状态同步：即使 Supabase 失败，本地状态仍会更新
 
 ### 6.4 错误处理
 
-所有 Firebase 操作都包含错误处理：
+所有 Supabase 操作都包含错误处理：
 
 ```typescript
 deleteConfiguration: async (configId: string) => {
   try {
-    const { deleteConfigurationFromFirebase } = await import('./firebase-service');
-    await deleteConfigurationFromFirebase(configId);
+    const { deleteConfigurationFromSupabase } = await import('./supabase-service');
+    await deleteConfigurationFromSupabase(configId);
   } catch (error) {
-    console.warn('Failed to delete from Firebase:', error);
+    console.warn('Failed to delete from Supabase:', error);
   }
   // 本地状态仍会更新
   set((state) => ({
@@ -352,7 +352,7 @@ const configId = useConfigStore((state) => state.configId);
 
 Store 文件应保持简洁，复杂逻辑应提取到独立服务：
 
-- Firebase 逻辑 → `firebase-service.ts`
+- Supabase 逻辑 → `supabase-service.ts`
 - 常量定义 → `constants.ts`
 - 类型定义 → `types/index.ts`
 
@@ -360,7 +360,7 @@ Store 文件应保持简洁，复杂逻辑应提取到独立服务：
 
 - 单元测试：测试单个 Action 的状态转换
 - 集成测试：测试多个 Action 组合的场景
-- Mock Firebase：使用 Jest mock 模拟 Firebase 服务
+- Mock Supabase：使用 Jest mock 模拟 Supabase 服务
 
 ### 7.9 调试技巧
 

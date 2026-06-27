@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Veloform — Build Your Dream Bike</title>
+    <meta name="description" content="Advanced bicycle configurator for Road, MTB, and Fold bikes. Customize components, estimate costs, and save builds.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #fafafa;
+            --bg-tertiary: #f5f5f7;
+            --bg-elevated: #ffffff;
+            --color-primary: #0071e3;
+            --color-primary-hover: #0077ed;
+            --color-primary-pressed: #0051d5;
+            --color-accent: #34c759;
+            --color-accent-light: #e7f7ec;
+            --color-destructive: #ff3b30;
+            --color-warning: #ff9500;
+            --text-primary: #1d1d1f;
+            --text-secondary: #6e6e73;
+            --text-muted: #86868b;
+            --text-inverse: #ffffff;
+            --border-subtle: #d2d2d7;
+            --border-light: rgba(0,0,0,0.06);
+            --border-hover: rgba(0,0,0,0.12);
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.02);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.06), 0 2px 4px rgba(0,0,0,0.04);
+            --shadow-lg: 0 12px 32px rgba(0,0,0,0.08), 0 4px 8px rgba(0,0,0,0.04);
+            --shadow-glow: 0 8px 32px rgba(0,113,227,0.20);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 24px;
+            --radius-full: 9999px;
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+            --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+            --transition-fast: 150ms;
+            --transition-normal: 300ms;
+            --transition-slow: 500ms;
+        }
+        [data-theme="dark"] {
+            --bg-primary: #000000;
+            --bg-secondary: #1c1c1e;
+            --bg-tertiary: #2c2c2e;
+            --bg-elevated: #1c1c1e;
+            --color-primary: #0a84ff;
+            --color-primary-hover: #409cff;
+            --color-primary-pressed: #0051d5;
+            --color-accent: #30d158;
+            --color-accent-light: rgba(48,209,88,0.15);
+            --color-destructive: #ff453a;
+            --color-warning: #ff9f0a;
+            --text-primary: #ffffff;
+            --text-secondary: #8e8e93;
+            --text-muted: #636366;
+            --text-inverse: #1d1d1f;
+            --border-subtle: #3a3a3c;
+            --border-light: rgba(255,255,255,0.08);
+            --border-hover: rgba(255,255,255,0.15);
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.2), 0 1px 3px rgba(0,0,0,0.15);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.25), 0 2px 4px rgba(0,0,0,0.15);
+            --shadow-lg: 0 12px 32px rgba(0,0,0,0.35), 0 4px 8px rgba(0,0,0,0.2);
+            --shadow-glow: 0 8px 32px rgba(10,132,255,0.25);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        html { font-family: var(--font-sans); font-size:16px; line-height:1.5; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; scroll-behavior:smooth; }
+        body { background: var(--bg-primary); color: var(--text-primary); min-height:100vh; overflow-x:hidden; }
+        ::selection { background: var(--color-primary); color: var(--text-inverse); }
+        button { font-family: inherit; cursor: pointer; border: none; background: none; }
+        a { text-decoration: none; color: inherit; }
+        img { max-width: 100%; display: block; }
+        ul, ol { list-style: none; }
+        input, select, textarea { font-family: inherit; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 3px; }
+
+        /* ========== NAVBAR ========== */
+        .navbar {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            height: 56px; transition: all var(--transition-normal) var(--ease-standard);
+        }
+        .navbar.scrolled {
+            background: rgba(var(--bg-primary-rgb, 255,255,255), 0.72);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+            border-bottom: 1px solid var(--border-light);
+        }
+        [data-theme="dark"] .navbar.scrolled {
+            background: rgba(0,0,0,0.72);
+        }
+        .navbar-inner { max-width: 1200px; margin: 0 auto; padding: 0 24px; height: 100%; display: flex; align-items: center; justify-content: space-between; }
+        .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: -0.02em; color: var(--text-primary); transition: transform var(--transition-fast) var(--ease-standard); }
+        .logo:hover { transform: scale(1.02); }
+        .logo-icon { width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(135deg, var(--color-primary), var(--color-accent)); display: flex; align-items: center; justify-content: center; color: white; font-size: 14px; font-weight: 700; box-shadow: 0 2px 8px rgba(0,113,227,0.25); }
+        .nav-links { display: flex; align-items: center; gap: 4px; }
+        .nav-link { padding: 8px 14px; border-radius: var(--radius-md); font-size: 14px; font-weight: 500; color: var(--text-secondary); transition: all var(--transition-fast) var(--ease-standard); position: relative; min-height: 36px; display: inline-flex; align-items: center; }
+        .nav-link:hover, .nav-link.active { color: var(--text-primary); background: var(--bg-tertiary); }
+        .nav-actions { display: flex; align-items: center; gap: 8px; }
+        .icon-btn { width: 36px; height: 36px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: var(--text-secondary); transition: all var(--transition-fast) var(--ease-standard); background: transparent; }
+        .icon-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .icon-btn svg { width: 18px; height: 18px; stroke-width: 2; }
+
+        /* ========== HERO ========== */
+        .hero { padding: 120px 24px 80px; text-align: center; background: linear-gradient(180deg, var(--bg-secondary) 0%, var(--bg-primary) 100%); position: relative; overflow: hidden; }
+        .hero-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; background: rgba(0,113,227,0.08); border-radius: var(--radius-full); font-size: 13px; font-weight: 600; color: var(--color-primary); margin-bottom: 24px; border: 1px solid rgba(0,113,227,0.12); }
+        .hero h1 { font-size: clamp(36px, 6vw, 64px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; margin-bottom: 20px; color: var(--text-primary); }
+        .hero h1 .gradient-text { background: linear-gradient(135deg, var(--color-primary), var(--color-accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .hero-subtitle { font-size: clamp(17px, 2.5vw, 21px); color: var(--text-secondary); max-width: 520px; margin: 0 auto 32px; line-height: 1.5; font-weight: 400; }
+        .hero-cta { display: inline-flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: center; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 28px; border-radius: var(--radius-full); font-size: 16px; font-weight: 600; transition: all var(--transition-fast) var(--ease-standard); min-height: 48px; }
+        .btn-primary { background: var(--color-primary); color: white; box-shadow: 0 4px 16px rgba(0,113,227,0.25); }
+        .btn-primary:hover { background: var(--color-primary-hover); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,113,227,0.35); }
+        .btn-primary:active { transform: translateY(0); background: var(--color-primary-pressed); }
+        .btn-secondary { background: transparent; color: var(--color-primary); border: 1.5px solid var(--border-subtle); }
+        .btn-secondary:hover { background: rgba(0,113,227,0.05); border-color: var(--color-primary); }
+        .btn-ghost { background: transparent; color: var(--text-secondary); }
+        .btn-ghost:hover { color: var(--text-primary); background: var(--bg-tertiary); }
+        .hero-visual { max-width: 700px; margin: 48px auto 0; position: relative; }
+        .hero-visual svg { width: 100%; height: auto; }
+
+        /* ========== SECTIONS COMMON ========== */
+        .section { padding: 80px 24px; max-width: 1200px; margin: 0 auto; }
+        .section-title { font-size: clamp(24px, 3vw, 32px); font-weight: 700; text-align: center; margin-bottom: 12px; letter-spacing: -0.02em; color: var(--text-primary); }
+        .section-subtitle { font-size: 17px; color: var(--text-secondary); text-align: center; max-width: 500px; margin: 0 auto 48px; line-height: 1.5; }
+        .section-header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 32px; flex-wrap: wrap; gap: 16px; }
+        .section-header .section-title { text-align: left; margin-bottom: 4px; }
+        .section-header .section-subtitle { text-align: left; margin: 0; }
+
+        /* ========== BIKE TYPE SELECTOR ========== */
+        .bike-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        .bike-card { position: relative; background: var(--bg-secondary); border: 1.5px solid var(--border-light); border-radius: var(--radius-lg); padding: 28px; cursor: pointer; transition: all var(--transition-normal) var(--ease-standard); overflow: hidden; text-align: left; }
+        .bike-card:hover { border-color: var(--border-hover); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        .bike-card.active { border-color: var(--color-primary); background: var(--bg-primary); box-shadow: var(--shadow-glow); }
+        .bike-card.active .bike-icon { background: linear-gradient(135deg, var(--color-primary), var(--color-accent)); color: white; box-shadow: 0 4px 12px rgba(0,113,227,0.3); }
+        .bike-card.active .bike-name { color: var(--text-primary); }
+        .bike-card.active .active-indicator { opacity: 1; transform: scale(1); }
+        .bike-icon { width: 48px; height: 48px; border-radius: var(--radius-md); background: var(--bg-tertiary); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; transition: all var(--transition-normal) var(--ease-standard); color: var(--text-secondary); }
+        .bike-icon svg { width: 24px; height: 24px; stroke-width: 2; }
+        .bike-name { font-size: 18px; font-weight: 700; margin-bottom: 6px; color: var(--text-primary); transition: color var(--transition-fast); }
+        .bike-desc { font-size: 14px; color: var(--text-secondary); line-height: 1.5; }
+        .active-indicator { position: absolute; top: 16px; right: 16px; width: 20px; height: 20px; border-radius: 50%; background: var(--color-primary); color: white; display: flex; align-items: center; justify-content: center; opacity: 0; transform: scale(0.5); transition: all var(--transition-normal) var(--ease-spring); font-size: 12px; font-weight: 700; }
+        .active-indicator svg { width: 12px; height: 12px; }
+
+        /* ========== CONFIGURATOR GRID ========== */
+        .configurator-grid { display: grid; grid-template-columns: 1fr 360px; gap: 24px; align-items: start; }
+        .config-panel { background: var(--bg-secondary); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 24px; }
+        .panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+        .panel-title { font-size: 20px; font-weight: 700; color: var(--text-primary); }
+        .panel-meta { font-size: 13px; color: var(--text-muted); font-weight: 500; }
+        .component-list { display: flex; flex-direction: column; gap: 10px; }
+        .component-item { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--bg-primary); border: 1px solid var(--border-light); border-radius: var(--radius-md); cursor: pointer; transition: all var(--transition-fast) var(--ease-standard); position: relative; }
+        .component-item:hover { border-color: var(--border-hover); box-shadow: var(--shadow-sm); }
+        .component-item:active { transform: scale(0.995); }
+        .component-item.selected { border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(0,113,227,0.1); }
+        .component-item .item-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--bg-tertiary); display: flex; align-items: center; justify-content: center; color: var(--text-secondary); flex-shrink: 0; transition: all var(--transition-fast); }
+        .component-item:hover .item-icon { background: rgba(0,113,227,0.08); color: var(--color-primary); }
+        .component-item .item-info { flex: 1; min-width: 0; }
+        .component-item .item-name { font-weight: 600; font-size: 14px; color: var(--text-primary); margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .component-item .item-brand { font-size: 13px; color: var(--text-muted); }
+        .component-item .item-price { font-weight: 700; font-size: 14px; color: var(--color-primary); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+        .component-item .item-action { opacity: 0; transition: opacity var(--transition-fast); color: var(--text-muted); }
+        .component-item:hover .item-action { opacity: 1; }
+        .progress-bar { height: 4px; background: var(--bg-tertiary); border-radius: 2px; overflow: hidden; margin-top: 16px; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--color-primary), var(--color-accent)); border-radius: 2px; transition: width var(--transition-slow) var(--ease-standard); }
+
+        /* ========== SUMMARY PANEL ========== */
+        .summary-panel { position: sticky; top: 80px; }
+        .summary-panel .config-panel { padding: 28px; }
+        .summary-header { text-align: center; margin-bottom: 24px; }
+        .summary-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 6px; }
+        .summary-name { font-size: 20px; font-weight: 700; color: var(--text-primary); }
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+        .stat-card { background: var(--bg-primary); border: 1px solid var(--border-light); border-radius: var(--radius-md); padding: 20px; text-align: center; transition: all var(--transition-fast); }
+        .stat-card:hover { border-color: var(--border-hover); box-shadow: var(--shadow-sm); }
+        .stat-value { font-size: 28px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+        .stat-value.price { color: var(--color-primary); }
+        .stat-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+        .progress-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; font-weight: 500; }
+        .action-group { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; }
+        .action-group .btn { width: 100%; }
+        .btn-outline { background: var(--bg-primary); border: 1.5px solid var(--border-subtle); color: var(--text-primary); }
+        .btn-outline:hover { border-color: var(--color-primary); color: var(--color-primary); background: rgba(0,113,227,0.04); }
+        .btn-small { padding: 10px 20px; font-size: 14px; min-height: 40px; }
+
+        /* ========== RECOMMENDED CARDS ========== */
+        .recommended-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+        .recommended-card { background: var(--bg-secondary); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 24px; cursor: pointer; transition: all var(--transition-normal) var(--ease-standard); position: relative; overflow: hidden; }
+        .recommended-card:hover { border-color: var(--border-hover); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        .recommended-card .tags { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+        .tag { padding: 4px 10px; border-radius: var(--radius-full); font-size: 12px; font-weight: 600; }
+        .tag-primary { background: rgba(0,113,227,0.08); color: var(--color-primary); }
+        .tag-accent { background: var(--color-accent-light); color: var(--color-accent); }
+        .tag-secondary { background: var(--bg-tertiary); color: var(--text-secondary); }
+        .rec-name { font-size: 18px; font-weight: 700; margin-bottom: 6px; color: var(--text-primary); }
+        .rec-desc { font-size: 14px; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.5; }
+        .rec-meta { display: flex; gap: 20px; padding-top: 16px; border-top: 1px solid var(--border-light); }
+        .rec-meta-item { flex: 1; }
+        .rec-meta-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 4px; }
+        .rec-meta-value { font-weight: 700; font-size: 15px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+        .rec-meta-value.price { color: var(--color-primary); }
+
+        /* ========== MODAL ========== */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); backdrop-filter: blur(8px); z-index: 200; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity var(--transition-normal) var(--ease-standard); padding: 24px; }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-content { background: var(--bg-primary); border-radius: var(--radius-xl); width: 100%; max-width: 640px; max-height: 85vh; overflow: hidden; display: flex; flex-direction: column; transform: scale(0.96) translateY(10px); transition: transform var(--transition-normal) var(--ease-spring); box-shadow: var(--shadow-lg); border: 1px solid var(--border-light); }
+        .modal-overlay.active .modal-content { transform: scale(1) translateY(0); }
+        .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 24px 24px 0; }
+        .modal-title { font-size: 20px; font-weight: 700; color: var(--text-primary); }
+        .modal-close { width: 32px; height: 32px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: var(--text-muted); transition: all var(--transition-fast); background: var(--bg-tertiary); }
+        .modal-close:hover { background: var(--border-subtle); color: var(--text-primary); }
+        .modal-close svg { width: 16px; height: 16px; }
+        .modal-body { padding: 20px 24px 24px; overflow-y: auto; flex: 1; }
+        .option-list { display: flex; flex-direction: column; gap: 10px; }
+        .option-card { padding: 16px; background: var(--bg-secondary); border: 2px solid transparent; border-radius: var(--radius-md); cursor: pointer; transition: all var(--transition-fast) var(--ease-standard); display: flex; align-items: flex-start; gap: 14px; }
+        .option-card:hover { border-color: var(--border-hover); background: var(--bg-primary); }
+        .option-card.selected { border-color: var(--color-primary); background: rgba(0,113,227,0.03); }
+        .option-card .option-check { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border-subtle); display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; transition: all var(--transition-fast); }
+        .option-card.selected .option-check { background: var(--color-primary); border-color: var(--color-primary); }
+        .option-card.selected .option-check svg { display: block; }
+        .option-card .option-check svg { display: none; }
+        .option-info { flex: 1; min-width: 0; }
+        .option-name { font-weight: 600; font-size: 15px; color: var(--text-primary); margin-bottom: 2px; }
+        .option-brand { font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
+        .option-price { font-weight: 700; color: var(--color-primary); font-size: 15px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+        .option-specs { display: flex; flex-wrap: wrap; gap: 6px; }
+        .spec-pill { padding: 3px 10px; background: var(--bg-tertiary); border-radius: var(--radius-full); font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+
+        /* ========== FOOTER ========== */
+        .footer { border-top: 1px solid var(--border-light); padding: 40px 24px; background: var(--bg-secondary); }
+        .footer-inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+        .footer-text { font-size: 13px; color: var(--text-muted); }
+        .footer-links { display: flex; gap: 20px; }
+        .footer-link { font-size: 13px; color: var(--text-secondary); transition: color var(--transition-fast); }
+        .footer-link:hover { color: var(--text-primary); }
+
+        /* ========== ANIMATIONS ========== */
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } } 
+        @keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+        @keyframes pulse-ring { 0% { transform: scale(0.8); opacity: 0.5; } 100% { transform: scale(2); opacity: 0; } }
+        @keyframes gradientShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        .animate-fade-in-up { animation: fadeInUp 0.6s var(--ease-standard) forwards; }
+        .animate-fade-in { animation: fadeIn 0.4s var(--ease-standard) forwards; }
+        .animate-scale-in { animation: scaleIn 0.4s var(--ease-standard) forwards; }
+        .stagger-1 { animation-delay: 0.1s; opacity: 0; }
+        .stagger-2 { animation-delay: 0.2s; opacity: 0; }
+        .stagger-3 { animation-delay: 0.3s; opacity: 0; }
+        .stagger-4 { animation-delay: 0.4s; opacity: 0; }
+
+        /* ========== RESPONSIVE ========== */
+        @media (max-width: 1024px) {
+            .configurator-grid { grid-template-columns: 1fr; }
+            .summary-panel { position: static; }
+        }
+        @media (max-width: 768px) {
+            .navbar-inner { padding: 0 16px; }
+            .nav-links { display: none; }
+            .hero { padding: 100px 16px 60px; }
+            .section { padding: 60px 16px; }
+            .bike-grid { grid-template-columns: 1fr; }
+            .recommended-grid { grid-template-columns: 1fr; }
+            .config-panel { padding: 20px; }
+            .stats-grid { gap: 8px; }
+            .stat-value { font-size: 22px; }
+            .modal-overlay { padding: 16px; align-items: flex-end; }
+            .modal-content { max-height: 90vh; border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
+            .footer-inner { flex-direction: column; text-align: center; }
+            .section-header { flex-direction: column; align-items: flex-start; }
+        }
+        @media (max-width: 480px) {
+            .hero h1 { font-size: 32px; }
+            .hero-subtitle { font-size: 16px; }
+            .btn { padding: 12px 20px; font-size: 15px; min-height: 44px; }
+            .bike-card { padding: 20px; }
+            .recommended-card { padding: 20px; }
+            .component-item { padding: 12px; gap: 10px; }
+            .component-item .item-icon { width: 36px; height: 36px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar" id="navbar">
+        <div class="navbar-inner">
+            <a href="#" class="logo" aria-label="Veloform Home">
+                <div class="logo-icon">V</div>
+                <span>Veloform</span>
+            </a>
+            <div class="nav-links">
+                <a href="#configurator" class="nav-link active">配置器</a>
+                <a href="#library" class="nav-link">配置库</a>
+                <a href="#support" class="nav-link">支持</a>
+            </div>
+            <div class="nav-actions">
+                <button class="icon-btn" id="themeToggle" aria-label="切换主题">
+                    <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+                </button>
+                <button class="icon-btn" aria-label="用户设置">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <section class="hero" id="hero">
+        <div class="hero-badge animate-fade-in-up">✨ 全新设计体验</div>
+        <h1 class="animate-fade-in-up stagger-1">打造你的<span class="gradient-text">梦想自行车</span></h1>
+        <p class="hero-subtitle animate-fade-in-up stagger-2">选择车型，自定义组件，创建专属于你的完美座驾。每一个细节都由你掌控。</p>
+        <div class="hero-cta animate-fade-in-up stagger-3">
+            <button class="btn btn-primary" onclick="scrollToConfigurator()">开始配置</button>
+            <button class="btn btn-secondary" onclick="scrollToLibrary()">查看配置库</button>
+        </div>
+        <div class="hero-visual animate-fade-in-up stagger-4">
+            <svg viewBox="0 0 800 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="heroGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" style="stop-color:#0071e3;stop-opacity:0.3"/>
+                        <stop offset="100%" style="stop-color:#34c759;stop-opacity:0.2"/>
+                    </linearGradient>
+                </defs>
+                <ellipse cx="400" cy="200" rx="300" ry="80" fill="url(#heroGrad)" opacity="0.5"/>
+                <path d="M120 240 C200 180, 300 160, 400 180 C500 200, 600 180, 680 240" stroke="var(--border-subtle)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+                <circle cx="120" cy="240" r="28" stroke="var(--border-subtle)" stroke-width="2" fill="none" opacity="0.6"/>
+                <circle cx="680" cy="240" r="28" stroke="var(--border-subtle)" stroke-width="2" fill="none" opacity="0.6"/>
+                <line x1="120" y1="240" x2="250" y2="140" stroke="var(--border-subtle)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+                <line x1="250" y1="140" x2="400" y2="180" stroke="var(--border-subtle)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+                <line x1="400" y1="180" x2="550" y2="140" stroke="var(--border-subtle)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+                <line x1="550" y1="140" x2="680" y2="240" stroke="var(--border-subtle)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+                <line x1="250" y1="140" x2="550" y2="140" stroke="var(--border-subtle)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+                <circle cx="400" cy="100" r="6" fill="var(--color-accent)" opacity="0.8"/>
+            </svg>
+        </div>
+    </section>
+
+    <section class="section" id="configurator">
+        <div style="text-align:center; margin-bottom:48px;">
+            <h2 class="section-title">选择你的车型</h2>
+            <p class="section-subtitle">我们为你提供公路车、山地车和折叠车三种选择</p>
+        </div>
+        <div class="bike-grid" id="bikeGrid"></div>
+    </section>
+
+    <section class="section" style="padding-top:0;">
+        <div class="configurator-grid" id="configuratorGrid">
+            <div class="config-panel">
+                <div class="panel-header">
+                    <h3 class="panel-title">配置清单</h3>
+                    <span class="panel-meta" id="componentCount">0 个组件</span>
+                </div>
+                <div class="component-list" id="componentList"></div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width:0%"></div>
+                </div>
+            </div>
+            <div class="summary-panel">
+                <div class="config-panel">
+                    <div class="summary-header">
+                        <div class="summary-label">当前配置</div>
+                        <div class="summary-name" id="summaryName">我的公路车</div>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-value price" id="totalPrice">¥0</div>
+                            <div class="stat-label">总价格</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="totalWeight">0 kg</div>
+                            <div class="stat-label">预估重量</div>
+                        </div>
+                    </div>
+                    <div class="progress-label">
+                        <span>配置进度</span>
+                        <span id="progressText">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="summaryProgressFill" style="width:0%"></div>
+                    </div>
+                    <div class="action-group">
+                        <button class="btn btn-primary btn-small" onclick="saveConfig()">保存配置</button>
+                        <button class="btn btn-outline btn-small" onclick="shareConfig()">分享配置</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" id="library">
+        <div class="section-header">
+            <div>
+                <h2 class="section-title" style="margin-bottom:4px;">推荐配置</h2>
+                <p class="section-subtitle" style="margin:0;">专家精选的配置方案</p>
+            </div>
+        </div>
+        <div class="recommended-grid" id="recommendedGrid"></div>
+    </section>
+
+    <footer class="footer">
+        <div class="footer-inner">
+            <div class="footer-text">© 2024 Veloform. All rights reserved.</div>
+            <div class="footer-links">
+                <a href="#" class="footer-link">隐私政策</a>
+                <a href="#" class="footer-link">使用条款</a>
+                <a href="#" class="footer-link">联系我们</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Component Selector Modal -->
+    <div class="modal-overlay" id="componentModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTitle">选择组件</h3>
+                <button class="modal-close" onclick="closeModal()" aria-label="关闭">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="option-list" id="modalOptions"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+
+    // ========== DATA ==========
+    const bikeData = {
+        Road: {
+            name: '公路车',
+            description: '速度与激情，专为竞速打造，轻量化设计让你风驰电掣',
+            icon: 'wind',
+            gradient: ['#0071e3', '#34c759'],
+            defaults: [
+                { id: 'road-d1', category: 'Drivetrain', name: 'Shimano Dura-Ace Di2 R9200', price: 4200, weight: 2430, brand: 'Shimano', model: 'Dura-Ace Di2 R9200' },
+                { id: 'road-w1', category: 'Wheelset', name: 'Roval Rapide CLX II', price: 2800, weight: 1520, brand: 'Roval', model: 'Rapide CLX II' },
+                { id: 'road-c1', category: 'Cockpit', name: 'Roval Rapide Cockpit', price: 600, weight: 310, brand: 'Roval', model: 'Rapide Cockpit' },
+                { id: 'road-t1', category: 'Tires', name: 'Turbo Cotton 28mm', price: 180, weight: 480, brand: 'Specialized', model: 'Turbo Cotton' },
+            ],
+            alternatives: {
+                Drivetrain: [
+                    { id: 'd1', name: 'Shimano Dura-Ace Di2 R9200', price: 4200, weight: 2430, brand: 'Shimano', specs: ['12-speed', 'Wireless', '0.15s shift'] },
+                    { id: 'd2', name: 'SRAM Red AXS', price: 4000, weight: 2380, brand: 'SRAM', specs: ['12-speed', 'Orbit chain', '0.08s shift'] },
+                    { id: 'd3', name: 'Campagnolo Super Record EPS', price: 4500, weight: 2450, brand: 'Campagnolo', specs: ['12-speed', 'Italian', '0.12s shift'] },
+                ],
+                Wheelset: [
+                    { id: 'w1', name: 'Roval Rapide CLX II', price: 2800, weight: 1520, brand: 'Roval', specs: ['51mm depth', 'Tubeless', 'Disc'] },
+                    { id: 'w2', name: 'Zipp 454 NSW', price: 3200, weight: 1480, brand: 'Zipp', specs: ['45mm depth', 'Wave rim', 'Disc'] },
+                    { id: 'w3', name: 'Enve SES 4.5', price: 2900, weight: 1550, brand: 'Enve', specs: ['45mm depth', 'Wide rim', 'Disc'] },
+                ],
+                Cockpit: [
+                    { id: 'c1', name: 'Roval Rapide Cockpit', price: 600, weight: 310, brand: 'Roval', specs: ['Integrated', 'Carbon', 'Aero'] },
+                    { id: 'c2', name: 'Enve SES AR', price: 550, weight: 320, brand: 'Enve', specs: ['Flared drops', 'Carbon', 'All-road'] },
+                ],
+                Tires: [
+                    { id: 't1', name: 'Turbo Cotton 28mm', price: 180, weight: 480, brand: 'Specialized', specs: ['700x28c', '300 TPI', 'Cotton'] },
+                    { id: 't2', name: 'GP5000 S TR', price: 160, weight: 450, brand: 'Continental', specs: ['700x28c', 'Tubeless', 'BlackChili'] },
+                ],
+            }
+        },
+        MTB: {
+            name: '山地车',
+            description: '征服山野，强悍的悬挂系统应对各种复杂地形',
+            icon: 'mountain',
+            gradient: ['#34c759', '#30b0c7'],
+            defaults: [
+                { id: 'mtb-d1', category: 'Drivetrain', name: 'Shimano XTR Di2 M9100', price: 3800, weight: 1920, brand: 'Shimano', model: 'XTR Di2 M9100' },
+                { id: 'mtb-s1', category: 'Suspension', name: 'Fox 34 Float Factory', price: 1050, weight: 1738, brand: 'Fox', model: '34 Float Factory' },
+                { id: 'mtb-w1', category: 'Wheelset', name: 'Roval Traverse SL II 29', price: 1500, weight: 1720, brand: 'Roval', model: 'Traverse SL II' },
+                { id: 'mtb-t1', category: 'Tires', name: 'Maxxis Minion DHR II', price: 140, weight: 790, brand: 'Maxxis', model: 'Minion DHR II' },
+            ],
+            alternatives: {
+                Drivetrain: [
+                    { id: 'md1', name: 'Shimano XTR Di2 M9100', price: 3800, weight: 1920, brand: 'Shimano', specs: ['12-speed', '10-51T', 'Di2'] },
+                    { id: 'md2', name: 'SRAM XX1 Eagle AXS', price: 3600, weight: 1850, brand: 'SRAM', specs: ['12-speed', '10-52T', 'Wireless'] },
+                ],
+                Suspension: [
+                    { id: 's1', name: 'Fox 34 Float Factory', price: 1050, weight: 1738, brand: 'Fox', specs: ['140mm', 'GRIP2', '29"'] },
+                    { id: 's2', name: 'RockShox SID Ultimate', price: 950, weight: 1650, brand: 'RockShox', specs: ['100mm', 'Charger', '29"'] },
+                    { id: 's3', name: 'Fox 32 Step-Cast Factory', price: 1100, weight: 1580, brand: 'Fox', specs: ['100mm', 'GRIP', '29"'] },
+                ],
+                Wheelset: [
+                    { id: 'mw1', name: 'Roval Traverse SL II 29', price: 1500, weight: 1720, brand: 'Roval', specs: ['29"', 'Carbon', '30mm'] },
+                    { id: 'mw2', name: 'Zipp 3ZERO MOTO', price: 2200, weight: 1680, brand: 'Zipp', specs: ['29"', 'Carbon', 'Enduro'] },
+                ],
+                Tires: [
+                    { id: 'mt1', name: 'Maxxis Minion DHR II', price: 140, weight: 790, brand: 'Maxxis', specs: ['29x2.4', '3C MaxxTerra', 'Tubeless'] },
+                    { id: 'mt2', name: 'Schwalbe Nobby Nic', price: 120, weight: 720, brand: 'Schwalbe', specs: ['29x2.4', 'Addix', 'Speed'] },
+                ],
+            }
+        },
+        Fold: {
+            name: '折叠车',
+            description: '灵活便携，轻松收纳，城市通勤的最佳伴侣',
+            icon: 'zap',
+            gradient: ['#af52de', '#ff2d55'],
+            defaults: [
+                { id: 'fold-f1', category: 'Frame', name: 'Brompton Superlight Frame', price: 1400, weight: 1800, brand: 'Brompton', model: 'Superlight Frame' },
+                { id: 'fold-d1', category: 'Drivetrain', name: 'Shimano Alfine Di2 SG-S7051', price: 1200, weight: 1765, brand: 'Shimano', model: 'Alfine Di2' },
+                { id: 'fold-w1', category: 'Wheelset', name: 'Brompton Superlight Wheelset', price: 450, weight: 1240, brand: 'Brompton', model: 'Superlight Wheelset' },
+                { id: 'fold-c1', category: 'Cockpit', name: 'Brompton M-Type Handlebar', price: 120, weight: 310, brand: 'Brompton', model: 'M-Type Handlebar' },
+                { id: 'fold-t1', category: 'Tires', name: 'Schwalbe Marathon Racer 16x', price: 65, weight: 370, brand: 'Schwalbe', model: 'Marathon Racer' },
+            ],
+            alternatives: {
+                Frame: [
+                    { id: 'f1', name: 'Brompton Superlight Frame', price: 1400, weight: 1800, brand: 'Brompton', specs: ['Steel', 'Compact', '16"'] },
+                    { id: 'f2', name: 'Tern Verge X11 Frame', price: 1600, weight: 1650, brand: 'Tern', specs: ['Aluminum', 'Aero', '20"'] },
+                ],
+                Drivetrain: [
+                    { id: 'fd1', name: 'Shimano Alfine Di2 SG-S7051', price: 1200, weight: 1765, brand: 'Shimano', specs: ['11-speed', 'Hub gear', '1000km'] },
+                    { id: 'fd2', name: 'SRAM Apex 1', price: 800, weight: 1650, brand: 'SRAM', specs: ['11-speed', '1x', 'Wide range'] },
+                ],
+                Wheelset: [
+                    { id: 'fw1', name: 'Brompton Superlight Wheelset', price: 450, weight: 1240, brand: 'Brompton', specs: ['16"', 'Aluminum', 'Standard'] },
+                    { id: 'fw2', name: 'Hubsmith A349R', price: 600, weight: 1100, brand: 'Hubsmith', specs: ['16"', 'Lightweight', 'Ceramic'] },
+                ],
+                Cockpit: [
+                    { id: 'fc1', name: 'Brompton M-Type Handlebar', price: 120, weight: 310, brand: 'Brompton', specs: ['540mm', 'Upright', 'Steel'] },
+                    { id: 'fc2', name: 'Ergon GP5 grips', price: 80, weight: 280, brand: 'Ergon', specs: ['Bar ends', 'Ergonomic', 'Rubber'] },
+                ],
+                Tires: [
+                    { id: 'ft1', name: 'Schwalbe Marathon Racer', price: 65, weight: 370, brand: 'Schwalbe', specs: ['16x1-1/3', 'RaceGuard', '67 TPI'] },
+                    { id: 'ft2', name: 'Continental Contact Speed', price: 55, weight: 350, brand: 'Continental', specs: ['16"', 'Puncture', 'Light'] },
+                ],
+            }
+        }
+    };
+
+    const recommendedConfigs = [
+        { id: 'rec1', name: 'Pro Race Build', bikeType: 'Road', totalCost: 7780, estimatedWeight: 5.64, description: 'Professional racing setup for maximum speed and performance', tags: ['Recommended', 'Lightweight'] },
+        { id: 'rec2', name: 'All-Rounder Build', bikeType: 'Road', totalCost: 7610, estimatedWeight: 5.60, description: 'Versatile setup for all-day rides and mixed terrain', tags: ['Popular', 'Value'] },
+        { id: 'rec3', name: 'XC Race Build', bikeType: 'MTB', totalCost: 6600, estimatedWeight: 8.01, description: 'Ultra-lightweight cross-country mountain bike setup', tags: ['Lightweight', 'XC'] },
+        { id: 'rec4', name: 'Urban Fold Build', bikeType: 'Fold', totalCost: 3320, estimatedWeight: 5.48, description: 'Premium folding bike for city commuting', tags: ['Urban', 'Compact'] },
+    ];
+
+    // Icons SVG
+    const icons = {
+        wind: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>',
+        mountain: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 17.5V9a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8.5"/><path d="M2 17.5l5.5-5.5 4 4 5.5-5.5 5 5"/></svg>',
+        zap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+        check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+        chevronRight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>',
+        moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+        sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>',
+        drivetrain: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>',
+        wheelset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><path d="M12 2v20M2 12h20"/></svg>',
+        cockpit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6"/><path d="M12 12v8"/><path d="M8 20h8"/></svg>',
+        tires: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 0 0-10 10c0 4.4 3.6 8 8 8h4c4.4 0 8-3.6 8-8A10 10 0 0 0 12 2z"/><circle cx="12" cy="12" r="4"/></svg>',
+        suspension: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v16M18 2v16M6 12h12M6 18h12M6 6h12"/><path d="M4 22h16"/></svg>',
+        frame: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18v-6a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v6M12 2v6"/></svg>',
+    };
+
+    const categoryIcons = {
+        Drivetrain: 'drivetrain', Wheelset: 'wheelset', Cockpit: 'cockpit',
+        Tires: 'tires', Suspension: 'suspension', Frame: 'frame'
+    };
+
+    // ========== STATE ==========
+    let currentType = 'Road';
+    let currentBuild = {};
+    let currentModalCategory = null;
+
+    // ========== INIT ==========
+    function init() {
+        selectBikeType('Road');
+        renderBikeTypes();
+        renderRecommended();
+        setupNavbarScroll();
+        setupTheme();
+    }
+
+    // ========== THEME ==========
+    function setupTheme() {
+        const saved = localStorage.getItem('veloform-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (saved === 'dark' || (!saved && prefersDark)) {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        }
+        document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+    }
+
+    function toggleTheme() {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        if (isDark) {
+            document.documentElement.removeAttribute('data-theme');
+            localStorage.setItem('veloform-theme', 'light');
+        } else {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            localStorage.setItem('veloform-theme', 'dark');
+        }
+    }
+
+    // ========== NAVBAR SCROLL ==========
+    function setupNavbarScroll() {
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            navbar.classList.toggle('scrolled', window.scrollY > 20);
+        });
+    }
+
+    function scrollToConfigurator() {
+        document.getElementById('configurator').scrollIntoView({ behavior: 'smooth' });
+    }
+    function scrollToLibrary() {
+        document.getElementById('library').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // ========== BIKE TYPES ==========
+    function renderBikeTypes() {
+        const grid = document.getElementById('bikeGrid');
+        grid.innerHTML = Object.entries(bikeData).map(([type, data]) => `
+            <button class="bike-card ${type === currentType ? 'active' : ''}" onclick="selectBikeType('${type}')" role="tab" aria-selected="${type === currentType}">
+                <div class="active-indicator">${icons.check}</div>
+                <div class="bike-icon">${icons[data.icon]}</div>
+                <div class="bike-name">${data.name}</div>
+                <div class="bike-desc">${data.description}</div>
+            </button>
+        `).join('');
+    }
+
+    function selectBikeType(type) {
+        currentType = type;
+        currentBuild = {};
+        const data = bikeData[type];
+        data.defaults.forEach(c => { currentBuild[c.category] = c; });
+        renderBikeTypes();
+        renderComponentList();
+        updateSummary();
+        document.getElementById('summaryName').textContent = '我的' + data.name;
+    }
+
+    // ========== COMPONENT LIST ==========
+    function renderComponentList() {
+        const list = document.getElementById('componentList');
+        const data = bikeData[currentType];
+        const categories = Object.keys(data.alternatives);
+        const total = categories.length;
+        const selected = categories.filter(c => currentBuild[c]).length;
+        document.getElementById('componentCount').textContent = `${selected} / ${total} 个组件`;
+        document.getElementById('progressFill').style.width = `${(selected / total) * 100}%`;
+
+        list.innerHTML = categories.map(cat => {
+            const comp = currentBuild[cat];
+            const icon = categoryIcons[cat] || 'drivetrain';
+            return `
+                <div class="component-item ${comp ? 'selected' : ''}" onclick="openModal('${cat}')">
+                    <div class="item-icon">${icons[icon]}</div>
+                    <div class="item-info">
+                        <div class="item-name">${comp ? comp.name : '选择' + cat}</div>
+                        <div class="item-brand">${comp ? comp.brand : '点击选择组件'}</div>
+                    </div>
+                    <div class="item-price">${comp ? '¥' + comp.price.toLocaleString() : ''}</div>
+                    <div class="item-action">${icons.chevronRight}</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // ========== SUMMARY ==========
+    function updateSummary() {
+        const components = Object.values(currentBuild);
+        const totalPrice = components.reduce((s, c) => s + (c.price || 0), 0);
+        const totalWeight = components.reduce((s, c) => s + (c.weight || 0), 0);
+        const data = bikeData[currentType];
+        const categories = Object.keys(data.alternatives);
+        const selected = categories.filter(c => currentBuild[c]).length;
+        const progress = Math.round((selected / categories.length) * 100);
+
+        document.getElementById('totalPrice').textContent = '¥' + totalPrice.toLocaleString();
+        document.getElementById('totalWeight').textContent = (totalWeight / 1000).toFixed(2) + ' kg';
+        document.getElementById('progressText').textContent = progress + '%';
+        document.getElementById('summaryProgressFill').style.width = progress + '%';
+    }
+
+    // ========== MODAL ==========
+    function openModal(category) {
+        currentModalCategory = category;
+        const data = bikeData[currentType];
+        const options = data.alternatives[category] || [];
+        const current = currentBuild[category];
+        document.getElementById('modalTitle').textContent = '选择' + category;
+        const list = document.getElementById('modalOptions');
+        list.innerHTML = options.map(opt => `
+            <div class="option-card ${current && current.id === opt.id ? 'selected' : ''}" onclick="selectOption('${opt.id}')">
+                <div class="option-check">${icons.check}</div>
+                <div class="option-info">
+                    <div class="option-name">${opt.name}</div>
+                    <div class="option-brand">${opt.brand}</div>
+                    <div class="option-specs">${opt.specs.map(s => `<span class="spec-pill">${s}</span>`).join('')}</div>
+                </div>
+                <div class="option-price">¥${opt.price.toLocaleString()}</div>
+            </div>
+        `).join('');
+        document.getElementById('componentModal').classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function selectOption(optionId) {
+        const data = bikeData[currentType];
+        const options = data.alternatives[currentModalCategory];
+        const selected = options.find(o => o.id === optionId);
+        if (selected) {
+            currentBuild[currentModalCategory] = { ...selected, category: currentModalCategory };
+            renderComponentList();
+            updateSummary();
+            closeModal();
+        }
+    }
+
+    function closeModal() {
+        document.getElementById('componentModal').classList.remove('active');
+        document.body.style.overflow = '';
+        currentModalCategory = null;
+    }
+
+    document.getElementById('componentModal').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) closeModal();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+    // ========== RECOMMENDED ==========
+    function renderRecommended() {
+        const grid = document.getElementById('recommendedGrid');
+        grid.innerHTML = recommendedConfigs.map(cfg => `
+            <div class="recommended-card" onclick="loadRecommended('${cfg.id}')">
+                <div class="tags">
+                    ${cfg.tags.map(t => `<span class="tag ${t === 'Recommended' || t === 'Popular' ? 'tag-primary' : t === 'Lightweight' || t === 'XC' ? 'tag-accent' : 'tag-secondary'}">${t}</span>`).join('')}
+                </div>
+                <div class="rec-name">${cfg.name}</div>
+                <div class="rec-desc">${cfg.description}</div>
+                <div class="rec-meta">
+                    <div class="rec-meta-item">
+                        <div class="rec-meta-label">价格</div>
+                        <div class="rec-meta-value price">¥${cfg.totalCost.toLocaleString()}</div>
+                    </div>
+                    <div class="rec-meta-item">
+                        <div class="rec-meta-label">重量</div>
+                        <div class="rec-meta-value">${cfg.estimatedWeight} kg</div>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function loadRecommended(id) {
+        const cfg = recommendedConfigs.find(c => c.id === id);
+        if (!cfg) return;
+        selectBikeType(cfg.bikeType);
+        // After type change, populate with recommended components if data available
+        alert('已加载推荐配置：' + cfg.name);
+    }
+
+    // ========== ACTIONS ==========
+    function saveConfig() {
+        const name = prompt('为配置命名:', '我的' + bikeData[currentType].name);
+        if (name) {
+            alert('配置已保存: ' + name);
+        }
+    }
+
+    function shareConfig() {
+        const components = Object.values(currentBuild);
+        const totalPrice = components.reduce((s, c) => s + (c.price || 0), 0);
+        const text = `我在Veloform配置了一辆${bikeData[currentType].name}，总价 ¥${totalPrice.toLocaleString()}！`;
+        if (navigator.share) {
+            navigator.share({ title: 'Veloform 配置', text });
+        } else {
+            navigator.clipboard.writeText(text).then(() => alert('配置已复制到剪贴板'));
+        }
+    }
+
+    // Initialize
+    init();
+    </script>
+</body>
+</html>

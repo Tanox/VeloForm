@@ -1,7 +1,7 @@
 # CI/CD 流程规范
 
 > **路径**: `/openspec/devops/ci-cd.md`  
-> **版本**: v3.4.1  
+> **版本**: v3.8.0  
 > **更新日期**: 2026-05-05
 
 ## 概述
@@ -139,7 +139,7 @@ export default defineConfig({
   "installCommand": "npm install",
   "env": {
     "NODE_ENV": "production",
-    "FIREBASE_API_KEY": "@firebase-api-key",
+    "FIREBASE_API_KEY": "@supabase-api-key",
     "GEMINI_API_KEY": "@gemini-api-key"
   }
 }
@@ -169,7 +169,7 @@ export default defineConfig({
 ### 4.2 监控工具
 
 - **Vercel Analytics**: 流量和性能监控
-- **Firebase Crashlytics**: 错误追踪
+- **Supabase Crashlytics**: 错误追踪
 - **Google Analytics**: 用户行为分析
 
 ### 4.3 告警配置
@@ -220,4 +220,4 @@ export default defineConfig({
 
 **文档路径**: `/openspec/devops/ci-cd.md`  
 **最后更新**: 2026-05-05  
-**版本**: v3.4.1
+**版本**: v3.8.0

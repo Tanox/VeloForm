@@ -5,6 +5,53 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.8.0]
+### Added
+- Migrated backend from Firebase to Supabase (Postgres + Row Level Security)
+- Added `src/lib/supabase.ts` client configuration
+- Added `src/lib/supabase-service.ts` data service layer
+- Added `supabase/migrations/20260619000000_initial_schema.sql` for database schema
+
+### Changed
+- Replaced Firebase Auth with Supabase Auth
+- Replaced Firestore data operations with Supabase Postgres queries
+- Updated `package.json` dependencies: removed `firebase`, added `@supabase/supabase-js`
+- Updated `env.ts` to validate `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- Updated all openspec documentation to reference Supabase instead of Firebase/Firestore
+
+### Removed
+- Removed `src/lib/firebase.ts`
+- Removed `src/lib/firebase-service.ts`
+- Removed `firestore.rules` (replaced by Supabase RLS policies)
+
+## [3.7.0]
+### Added
+- Added `ComparePanel.tsx` for side-by-side configuration comparison
+- Added `CostBreakdownChart.tsx` for visual cost analysis
+- Added `onboarding-guide.md` prototype documentation
+
+### Changed
+- Updated `BUILD_LIST.tsx` to support component comparison
+- Improved `SummaryPanel.tsx` with enhanced cost and weight display
+- Updated component detail modal with richer specification display
+
+## [3.6.0]
+### Added
+- Added complete light/dark mode theming support with CSS variables
+- Added `ThemeToggle.tsx` component for theme switching
+- Added dark mode gradient mesh background
+- Added `Footer.tsx` component with version number display
+
+### Changed
+- Updated Tailwind config with `darkMode: 'class'` for next-themes compatibility
+- Refactored color system to use CSS variables for theme switching
+- Updated `providers.tsx` to use next-themes ThemeProvider
+- Unified version numbers across all code files to v3.6.0
+
+### Fixed
+- Fixed light/dark mode toggle not working properly
+- Fixed color inconsistencies between light and dark modes
+
 ## [3.5.0]
 ### Added
 - Added Footer component with version number display

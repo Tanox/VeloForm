@@ -1,7 +1,7 @@
 # 部署与环境配置规范
 
 > **路径**: `/openspec/deployment/environments.md`  
-> **版本**: v3.4.1  
+> **版本**: v3.8.0  
 > **更新日期**: 2026-05-05
 
 ## 概述
@@ -76,9 +76,9 @@ graph LR
 ### .env.example
 
 ```bash
-# Firebase Configuration
+# Supabase Configuration
 FIREBASE_API_KEY=your_api_key_here
-FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
+FIREBASE_AUTH_DOMAIN=your_project.supabaseapp.com
 FIREBASE_PROJECT_ID=your_project_id
 FIREBASE_STORAGE_BUCKET=your_project.appspot.com
 FIREBASE_MESSAGING_SENDER_ID=your_sender_id
@@ -98,7 +98,7 @@ APP_URL=https://veloform.app
 cp .env.example .env
 
 # 2. Fill in actual values
-# Edit .env with your Firebase credentials
+# Edit .env with your Supabase credentials
 
 # 3. Start dev server
 npm run dev
@@ -165,7 +165,7 @@ if (isMainModule(import.meta.url) || process.env['pm_id']) {
 export const reqHandler = createNodeRequestHandler(app);
 ```
 
-**请求处理器**用于 Angular CLI 开发服务器或 Firebase Cloud Functions：
+**请求处理器**用于 Angular CLI 开发服务器或 Supabase Cloud Functions：
 ```typescript
 export const reqHandler = createNodeRequestHandler(app);
 ```
@@ -187,46 +187,46 @@ npm run serve:ssr:app
 
 ---
 
-## Firebase 配置
+## Supabase 配置
 
-### firebase-applet-config.json
+### supabase-applet-config.json
 
-项目使用专用的 Firebase Applet 配置格式（注意字段名与标准 Firebase SDK 格式略有不同）：
+项目使用专用的 Supabase Applet 配置格式（注意字段名与标准 Supabase SDK 格式略有不同）：
 
 ```json
 {
   "projectId": "veloform-dev",
   "appId": "1:123456789:web:abcdef",
   "apiKey": "YOUR_API_KEY",
-  "authDomain": "veloform-dev.firebaseapp.com",
-  "firestoreDatabaseId": "(default)",
+  "authDomain": "veloform-dev.supabaseapp.com",
+  "supabaseDatabaseId": "(default)",
   "storageBucket": "veloform-dev.appspot.com",
   "messagingSenderId": "123456789",
   "measurementId": "G-XXXXXXXXXX"
 }
 ```
 
-**读取方式**：直接通过 `import` 导入 JSON 文件（`firebase.ts`）：
+**读取方式**：直接通过 `import` 导入 JSON 文件（`supabase.ts`）：
 ```typescript
-import firebaseConfig from '../../../firebase-applet-config.json';
+import supabaseConfig from '../../../supabase-applet-config.json';
 ```
 
 **安全提醒**：
 - 此文件包含占位符占位符占位符，实际配置通过环境变量注入（Vercel Secrets 面板）。
-- 不要提交真实的 Firebase 密钥到仓库（已加入 `.gitignore`）。
-- `firestoreDatabaseId` 字段为 Veloform 特有，用于支持多数据库。
+- 不要提交真实的 Supabase 密钥到仓库（已加入 `.gitignore`）。
+- `supabaseDatabaseId` 字段为 Veloform 特有，用于支持多数据库。
 
-### Firestore 安全规则部署
+### Supabase 安全规则部署
 
 ```bash
-# Install Firebase CLI
-npm install -g firebase-tools
+# Install Supabase CLI
+npm install -g supabase-tools
 
 # Login
-firebase login
+supabase login
 
 # Deploy rules
-firebase deploy --only firestore:rules
+supabase deploy --only supabase:rules
 ```
 
 ---
@@ -486,7 +486,7 @@ export const config: ApplicationConfig = {
 
 - [ ] 验证生产 URL 可访问
 - [ ] 检查核心功能正常工作
-- [ ] 验证 Firebase 连接
+- [ ] 验证 Supabase 连接
 - [ ] 测试用户认证流程
 - [ ] 检查错误追踪上报
 - [ ] 运行 Lighthouse 审计
@@ -497,7 +497,7 @@ export const config: ApplicationConfig = {
 ## 相关文档
 
 - [架构概览](../architecture/overview.md)
-- [API 规范](../api/firestore.md)
+- [API 规范](../api/supabase.md)
 - [开发规范](../development/coding-standards.md)
 - [CI/CD 流程](../devops/ci-cd.md)
 
@@ -505,4 +505,4 @@ export const config: ApplicationConfig = {
 
 **文档路径**: `/openspec/deployment/environments.md`  
 **最后更新**: 2026-05-05  
-**版本**: v3.4.1
+**版本**: v3.8.0

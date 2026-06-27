@@ -732,7 +732,7 @@ interface AppError {
 ```typescript
 async function saveConfig(config: Configuration): Promise<void> {
   try {
-    await firebaseService.saveConfiguration(config);
+    await supabaseService.saveConfiguration(config);
   } catch (error) {
     const appError: AppError = {
       code: 'SAVE_CONFIG_FAILED',
@@ -992,7 +992,7 @@ hotfix/<description>    - Critical fixes
 
 **示例**：
 - `feature/add-mtb-suspension`
-- `fix/firebase-auth-error`
+- `fix/supabase-auth-error`
 - `docs/update-api-spec`
 
 ### 提交信息规范
@@ -1147,4 +1147,4 @@ export function Dashboard() {
 ---
 
 **最后更新**: 2026-05-26
-**版本**: v3.4.1
+**版本**: v3.8.0

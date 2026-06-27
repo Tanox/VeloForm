@@ -1,7 +1,7 @@
 # 性能优化规范
 
 > **路径**: `/openspec/performance/optimization.md`  
-> **版本**: v3.4.1  
+> **版本**: v3.8.0  
 > **更新日期**: 2026-05-05
 
 ## 概述
@@ -68,7 +68,7 @@ export const routes: Route[] = [
 - 使用 Service Worker 进行离线缓存
 
 #### 数据缓存
-- Firestore 查询结果缓存到内存
+- Supabase 查询结果缓存到内存
 - 使用 `localStorage` 缓存用户配置列表
 - 设置合理的缓存失效时间
 
@@ -196,7 +196,7 @@ ngOnDestroy() {
 
 ## 4. 后端性能优化
 
-### 4.1 Firestore 查询优化
+### 4.1 Supabase 查询优化
 
 #### 索引优化
 - 创建复合索引支持复杂查询
@@ -259,7 +259,7 @@ await batch.commit();
 
 - **Lighthouse**: 综合性能评估
 - **Chrome DevTools**: 实时性能分析
-- **Firebase Performance Monitoring**: 生产环境监控
+- **Supabase Performance Monitoring**: 生产环境监控
 
 ### 5.3 性能回归检测
 
@@ -280,11 +280,11 @@ await batch.commit();
 | **Bundle** | 使用懒加载，按需导入 |
 | **Angular** | OnPush + Signal 组合 |
 | **3D** | 复用几何体和材质，及时清理资源 |
-| **Firestore** | 使用索引和查询缓存 |
+| **Supabase** | 使用索引和查询缓存 |
 | **监控** | 定期运行 Lighthouse 检查 |
 
 ---
 
 **文档路径**: `/openspec/performance/optimization.md`  
 **最后更新**: 2026-05-05  
-**版本**: v3.4.1
+**版本**: v3.8.0

@@ -1,7 +1,7 @@
 # 组件设计规范
 
 > **路径**: `/openspec/architecture/component-design.md`  
-> **版本**: v3.5.1  
+> **版本**: v3.8.0  
 > **更新日期**: 2026-06-01
 
 ## 概述
@@ -513,4 +513,4 @@ export function FadeInCard({ children }) {
 
 **文档路径**: `/openspec/architecture/component-design.md`  
 **最后更新**: 2026-06-01  
-**版本**: v3.5.1
+**版本**: v3.8.0

@@ -328,8 +328,8 @@ Sentry.setUser({
 ```
 
 **关键错误告警规则**：
-- Firebase 认证失败率 > 5%
-- Firestore 写入错误率 > 2%
+- Supabase 认证失败率 > 5%
+- Supabase 写入错误率 > 2%
 - Three.js 渲染错误
 - JavaScript 内存泄漏检测
 
@@ -543,7 +543,7 @@ app.get('/api/health', (req, res) => {
     uptime: process.uptime(),
     version: APP_VERSION,
     checks: {
-      firebase: checkFirebaseStatus(),
+      supabase: checkSupabaseStatus(),
       database: checkDatabaseStatus(),
     },
   });
@@ -591,11 +591,11 @@ app.get('/api/ready', (req, res) => {
 **Affected Users**: ~150 users
 
 **Recent Errors**:
-- Firebase auth failed (45 occurrences)
-- Firestore write timeout (23 occurrences)
+- Supabase auth failed (45 occurrences)
+- Supabase write timeout (23 occurrences)
 
 **Action Required**: 
-1. Check Firebase status: https://status.firebase.google.com
+1. Check Supabase status: https://status.supabase.google.com
 2. Review recent deployments
 3. Check server logs
 

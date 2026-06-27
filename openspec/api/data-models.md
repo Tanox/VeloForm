@@ -1,7 +1,7 @@
 # 数据模型规范
 
 > **路径**: `/openspec/api/data-models.md`  
-> **版本**: v3.4.1  
+> **版本**: v3.8.0  
 > **更新日期**: 2026-05-05
 
 ## 概述
@@ -80,8 +80,8 @@ function validateComponent(comp: ConfigComponent): boolean {
 
 | 属性 | 类型 | 必填 | 约束 | 说明 |
 |------|------|------|------|------|
-| `id` | `string` | No | UUID v4 | Firestore 文档 ID |
-| `userId` | `string` | Yes* | Firebase UID | 所有者 UID（服务器端设置） |
+| `id` | `string` | No | UUID v4 | Supabase 文档 ID |
+| `userId` | `string` | Yes* | Supabase UID | 所有者 UID（服务器端设置） |
 | `bikeType` | `string` | Yes | `'Road' \| 'MTB' \| 'Fold'` | 车型类别 |
 | `name` | `string` | Yes | Max 200 chars | 构建名称 |
 | `components` | `ConfigComponent[]` | Yes | Max 50 items | 选中组件列表 |
@@ -156,7 +156,7 @@ estimatedWeight = baseWeights[bikeType] + componentWeightKg;
 
 ### 3. DatabaseComponent
 
-存储在 Firestore `components` collection 中的全局组件字典。
+存储在 Supabase `components` collection 中的全局组件字典。
 
 **Schema**：
 
@@ -193,7 +193,7 @@ const dbComponent: DatabaseComponent = {
 
 ## 默认数据集
 
-> ⚠️ 以下为 `app.constants.ts` 中定义的静态默认数据，与 Firestore `components` 集合中的种子数据可能存在差异。实际组件以 `getComponentsFromDB()` 返回的 Firestore 数据为准。
+> ⚠️ 以下为 `app.constants.ts` 中定义的静态默认数据，与 Supabase `components` 集合中的种子数据可能存在差异。实际组件以 `getComponentsFromDB()` 返回的 Supabase 数据为准。
 
 ### Road Bike 默认组件
 
@@ -273,7 +273,7 @@ export interface Configuration {
 
 ## ER 图
 
-> ⚠️ Firestore 为文档数据库（非关系型），以下 ER 图仅为概念性参考，展示数据实体之间的关系。Firestore 中无真正的外键约束。
+> ⚠️ Supabase 为文档数据库（非关系型），以下 ER 图仅为概念性参考，展示数据实体之间的关系。Supabase 中无真正的外键约束。
 
 ```mermaid
 erDiagram
@@ -282,15 +282,15 @@ erDiagram
     DATABASE_COMPONENTS ||--o{ COMPONENTS_IN_CONFIG : "referenced by"
 
     USERS {
-        string uid PK "Firebase Auth UID"
-        string email "来自 Firebase Auth"
+        string uid PK "Supabase Auth UID"
+        string email "来自 Supabase Auth"
         string displayName "可选"
         string photoURL "可选"
     }
 
     CONFIGURATIONS {
-        string id PK "Firestore Document ID"
-        string userId FK "Firebase Auth UID"
+        string id PK "Supabase Document ID"
+        string userId FK "Supabase Auth UID"
         string bikeType "Road | MTB | Fold"
         string name
         number totalCost
@@ -300,7 +300,7 @@ erDiagram
     }
 
     DATABASE_COMPONENTS {
-        string id PK "Firestore Document ID (如 frame_road_sl8)"
+        string id PK "Supabase Document ID (如 frame_road_sl8)"
         string category "Frame | Drivetrain | Wheelset | ..."
         string bikeType "Road | MTB | Fold"
         string name
@@ -365,9 +365,9 @@ export function validateConfiguration(config: Partial<Configuration>): {
 }
 ```
 
-### 服务器端验证（Firestore Rules）
+### 服务器端验证（Supabase Rules）
 
-见 [Firestore API 规范](./firestore.md) 中的安全规则部分。
+见 [Supabase API 规范](./supabase.md) 中的安全规则部分。
 
 ---
 
@@ -411,7 +411,7 @@ function migrateConfiguration(
 
 ## 相关文档
 
-- [Firestore API 规范](./firestore.md)
+- [Supabase API 规范](./supabase.md)
 - [架构概览](../architecture/overview.md)
 - [开发规范](../development/coding-standards.md)
 
@@ -419,4 +419,4 @@ function migrateConfiguration(
 
 **文档路径**: `/openspec/api/data-models.md`  
 **最后更新**: 2026-05-05  
-**版本**: v3.4.1
+**版本**: v3.8.0

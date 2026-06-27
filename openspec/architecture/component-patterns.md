@@ -1,6 +1,6 @@
 # React 组件设计模式规范
 
-**版本**: v3.4.1  
+**版本**: v3.8.0  
 **日期**: 2026-05-26  
 **项目**: Veloform
 
@@ -50,7 +50,7 @@ Veloform 的组件按照职责范围分为三个类别：
 ### 3.1 文件命名
 
 - **组件文件**: 使用 kebab-case，例如 `build-list.tsx`、`component-selector.tsx`
-- **工具文件**: 使用 kebab-case，例如 `firebase-service.ts`、`utils.ts`
+- **工具文件**: 使用 kebab-case，例如 `supabase-service.ts`、`utils.ts`
 - **类型文件**: 使用 kebab-case，例如 `index.ts`
 
 ### 3.2 组件命名
@@ -277,7 +277,7 @@ export function BuildList() {
 | 使用浏览器 API | `window`, `document`, `localStorage` |
 | 使用动画库 | Framer Motion, React Spring |
 | 使用状态管理 | Zustand store |
-| 使用客户端库 | Firebase SDK（部分场景） |
+| 使用客户端库 | Supabase SDK（部分场景） |
 
 ### 7.2 服务端组件优先原则
 
@@ -304,7 +304,7 @@ export function BuildList() {
 ```typescript
 // src/app/page.tsx
 import { BuildList } from '@/components/configurator/build-list';
-import { getServerComponents } from '@/lib/firebase-service';
+import { getServerComponents } from '@/lib/supabase-service';
 
 export default async function ConfiguratorPage() {
   // 服务端数据获取

@@ -1,7 +1,7 @@
 # 数据流设计
 
 > **路径**: `/openspec/architecture/data-flow.md`  
-> **版本**: v3.5.1  
+> **版本**: v3.8.0  
 > **更新日期**: 2026-06-01
 
 ## 概述
@@ -173,10 +173,10 @@ graph TD
     C -->|onChange: setActiveType| A
     D -->|onClick: updateComponent| A
     D -->|onClick: removeComponent| A
-    E -->|onClick: saveConfig| G[FirebaseService]
+    E -->|onClick: saveConfig| G[SupabaseService]
     F -->|onClick: loadConfig| A
     
-    G -->|save/load| H[(Firestore)]
+    G -->|save/load| H[(Supabase)]
     H -->|onAuthStateChanged| I[useAuthStore]
     I -->|isLoggedIn| A
 ```
@@ -397,7 +397,7 @@ React useEffect Hook 用于处理副作用。在本项目中，useEffect 主要�
 import { useEffect } from 'react';
 import { useConfigStore } from '@/lib/store';
 import { useAuthStore } from '@/lib/auth-store';
-import { getUserConfigurations } from '@/lib/firebase-service';
+import { getUserConfigurations } from '@/lib/supabase-service';
 
 export function LibraryModal({ isOpen, onClose }: LibraryModalProps) {
   const setMyConfigs = useConfigStore((state) => state.setMyConfigs);
@@ -427,13 +427,13 @@ export function LibraryModal({ isOpen, onClose }: LibraryModalProps) {
 
 ### 2. 认证状态监听
 
-通过 Firebase Auth 状态变化更新登录状态：
+通过 Supabase Auth 状态变化更新登录状态：
 
 ```typescript
 // src/lib/auth-store.ts
 import { create } from 'zustand';
-import { auth } from './firebase';
-import { onAuthStateChanged, User } from 'firebase/auth';
+import { auth } from './supabase';
+import { onAuthStateChanged, User } from 'supabase/auth';
 
 interface AuthState {
   user: User | null;
@@ -452,7 +452,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
 import { useEffect } from 'react';
 import { useAuthStore } from '@/lib/auth-store';
-import { auth } from '@/lib/firebase';
+import { auth } from '@/lib/supabase';
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const setUser = useAuthStore((state) => state.setUser);
@@ -496,16 +496,16 @@ sequenceDiagram
     participant User
     participant BuildList as BuildList
     participant Page as page.tsx
-    participant Firebase as FirebaseService
-    participant Firestore as Firestore DB
+    participant Supabase as SupabaseService
+    participant Supabase as Supabase DB
 
     User->>BuildList: 点击"保存"按钮
     BuildList->>Page: 调用 onSave 回调
     Page->>Page: setIsSaving(true)
-    Page->>Firebase: saveConfiguration(config)
-    Firebase->>Firestore: setDoc with merge:true
-    Firestore-->>Firebase: success/error
-    Firebase-->>Page: 返回结果
+    Page->>Supabase: saveConfiguration(config)
+    Supabase->>Supabase: setDoc with merge:true
+    Supabase-->>Supabase: success/error
+    Supabase-->>Page: 返回结果
     Page->>Page: setIsSaving(false)
     Page->>BuildList: 显示 Toast 通知
 ```
@@ -558,22 +558,22 @@ sequenceDiagram
     participant User
     participant Library as LibraryModal
     participant Page as page.tsx
-    participant Firebase as FirebaseService
-    participant Firestore as Firestore DB
+    participant Supabase as SupabaseService
+    participant Supabase as Supabase DB
 
     User->>Library: 打开配置库
     Library->>Page: setShowLibrary(true)
-    Page->>Firebase: getUserConfigurations(uid)
-    Firebase->>Firestore: query by userId
-    Firestore-->>Firebase: configurations[]
-    Firebase-->>Page: 返回配置列表
+    Page->>Supabase: getUserConfigurations(uid)
+    Supabase->>Supabase: query by userId
+    Supabase-->>Supabase: configurations[]
+    Supabase-->>Page: 返回配置列表
     Page->>Page: setMyConfigs(configs)
     User->>Library: 选择某个配置
     Library->>Page: loadConfiguration(id)
-    Page->>Firebase: getConfiguration(id)
-    Firebase->>Firestore: get doc by id
-    Firestore-->>Firebase: configuration
-    Firebase-->>Page: 返回配置详情
+    Page->>Supabase: getConfiguration(id)
+    Supabase->>Supabase: get doc by id
+    Supabase-->>Supabase: configuration
+    Supabase-->>Page: 返回配置详情
     Page->>Page: 更新所有 store 状态
 ```
 
@@ -764,4 +764,4 @@ export function PreviewCanvas() {
 
 **文档路径**: `/openspec/architecture/data-flow.md`  
 **最后更新**: 2026-06-01  
-**版本**: v3.5.1
+**版本**: v3.8.0
