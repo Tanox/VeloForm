@@ -88,12 +88,12 @@ export function Hero({ onNavigate }: HeroProps) {
         </motion.div>
 
         {/* 主标题 - 遵循设计系统字体规范 */}
-        <motion.h1
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.1 }}
-          className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl font-display font-bold leading-[0.95] mb-8 tracking-tight"
-        >
+          <motion.h1
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.1 }}
+            className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-display font-bold leading-[0.95] mb-8 tracking-tight"
+          >
           <span className="text-gradient-brand">打造</span>
           <br />
           <span className="text-foreground">你的梦想自行车</span>
@@ -125,7 +125,7 @@ export function Hero({ onNavigate }: HeroProps) {
             <Button
               variant="gradient"
               size="lg"
-              className="px-8 py-4 rounded-2xl font-semibold min-h-[56px]"
+              className="px-8 py-4 rounded-full font-semibold min-h-[56px]"
               onClick={() => onNavigate('configurator')}
               aria-label="开始配置"
             >

@@ -5,7 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [3.5.0]
+## [3.8.0] - 2026-07-02
+
+### Added
+- Created Supabase API specification (`openspec/api/supabase-api.md`)
+- Added comprehensive Supabase integration documentation
+- Added data model specification with Supabase schema
+
+### Changed
+- **BREAKING**: Migrated from Firebase/Firestore to Supabase
+- Updated all openspec documents to version v3.8.0
+- Unified version numbers across prototype and openspec directories
+- Updated `openspec/architecture/overview.md` to reflect Supabase migration
+- Updated `openspec/SPEC.md` technical stack (Firebase → Supabase)
+- Updated `openspec/api/data-models.md` to use Supabase terminology
+
+### Fixed
+- Fixed version inconsistency between prototype (v3.8.0) and openspec (v3.6.1)
+- Fixed Navbar version display (v3.7.0 → v3.8.0)
+- Fixed BikeTypeSelector border radius (`rounded-2xl` → `rounded-3xl`) to match prototype spec
+- Fixed Button component variant naming (`default` → `primary`, `destructive` → `danger`) to match prototype spec
+- Fixed outdated Firebase references in documentation
+
+### Removed
+- Archived `openspec/api/firestore.md` (replaced by `supabase-api.md`)
+
+## [3.7.0]
 ### Added
 - Added Footer component with version number display
 - Added complete light/dark mode theming support

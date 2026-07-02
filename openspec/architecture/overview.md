@@ -1,8 +1,8 @@
-# Veloform 架构概览 (v3.4.1)
+# Veloform 架构概览 (v3.8.0)
 
 ## 项目概述
 
-Veloform 是一个本地化（EN/ZH）、高性能的自行车配置器，专为骑行者设计，支持 **公路车**、**山地车** 和 **折叠车** 三类车型的自定义构建模拟。它具备实时价格和重量计算、Firebase 后端持久化。
+Veloform 是一个本地化（EN/ZH-CN）、高性能的自行车配置器，专为骑行者设计，支持 **公路车**、**山地车** 和 **折叠车** 三类车型的自定义构建模拟。它具备实时价格和重量计算、Supabase 后端持久化。
 
 - **生产地址**: `https://veloform.app`
 - **代码仓库**: `https://github.com/sutchan/Veloform`
@@ -18,7 +18,7 @@ Veloform 是一个本地化（EN/ZH）、高性能的自行车配置器，专为
 | **语言** | TypeScript | ~5.3.0 |
 | **样式** | Tailwind CSS (Mobile-first) | ^3.4.0 |
 | **状态管理** | Zustand | ^4.5.0 |
-| **后端/数据库** | Firebase (Firestore) | ^10.0.0 |
+| **后端/数据库** | Supabase | ^2.45.0 |
 | **动画** | Framer Motion | ^10.16.4 |
 | **代码检查** | ESLint + Prettier | ^9.39.1 / ^3.16.0 |
 | **测试** | Vitest | ^4.0.0 |
@@ -75,38 +75,35 @@ app.tsx (root)
         └── Framer Motion animations (panel transitions)
 ```
 
-### 3. 动态导入与 Firebase
+### 3. 动态导入与 Supabase
 
-Firebase SDK 仅在客户端加载，使用 Next.js 动态导入避免服务端 bundle 膨胀：
+Supabase SDK 仅在客户端加载，使用 Next.js 动态导入避免服务端 bundle 膨胀：
 
 ```typescript
-// lib/firebase-service.ts
-import { initializeApp, getApps } from '@/lib/firebase/init'
+// lib/supabase-service.ts
+import { createClient, SupabaseClient } from '@supabase/supabase-js'
 
-let firebaseApp: FirebaseApp | null = null
+let supabaseClient: SupabaseClient | null = null
 
-export async function getFirebaseApp() {
+export function getSupabaseClient() {
   if (typeof window === 'undefined') {
-    throw new Error('Firebase can only be used on the client side')
+    throw new Error('Supabase can only be used on the client side')
   }
 
-  if (!firebaseApp && getApps().length === 0) {
-    firebaseApp = initializeApp(firebaseConfig)
+  if (!supabaseClient) {
+    supabaseClient = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    )
   }
 
-  return firebaseApp
+  return supabaseClient
 }
-
-// 使用方式
-const FirebaseAuth = dynamic(
-  () => import('@/components/auth/FirebaseAuth').then(mod => mod.FirebaseAuth),
-  { ssr: false, loading: () => <AuthSkeleton /> }
-)
 ```
 
 ### 4. 组件设计原则
 
-- 使用 `use client` 指令明确标识客户端组件
+- 使用 `'use client'` 指令明确标识客户端组件
 - 服务端组件用于数据获取和布局，减少客户端 JavaScript
 - 使用 Zustand hooks (`useStore`) 进行状态管理，避免 prop drilling
 - 组件文件名使用 `kebab-case`，导出组件使用 `PascalCase`
@@ -140,7 +137,8 @@ src/
 │   │   └── ShareModal.tsx
 │   │
 │   ├── layout/                  # 布局组件
-│   │   └── Navbar.tsx
+│   │   ├── Navbar.tsx
+│   │   └── Footer.tsx
 │   │
 │   └── ui/                      # 基础 UI 组件
 │       ├── Button.tsx
@@ -150,7 +148,10 @@ src/
 │       ├── ErrorBoundary.tsx
 │       ├── ThemeToggle.tsx
 │       ├── OnboardingGuide.tsx
-│       └── SupportModal.tsx
+│       ├── SupportModal.tsx
+│       ├── LoadingScreen.tsx
+│       ├── AsyncBoundary.tsx
+│       └── Skeleton.tsx
 │
 ├── lib/                          # 工具库
 │   ├── i18n/                   # 国际化
@@ -158,14 +159,24 @@ src/
 │   │   ├── en.ts
 │   │   └── zh-CN.ts
 │   │
-│   ├── store.ts                # Zustand 状态管理
+│   ├── store.ts                # Zustand 状态管理 (legacy)
+│   ├── stores/                 # 模块化 Zustand stores
+│   │   ├── config-store.ts
+│   │   ├── user-store.ts
+│   │   ├── compare-store.ts
+│   │   └── config-ui-store.ts
 │   ├── constants.ts            # 应用常量
-│   ├── mock-data.ts            # 模拟数据
+│   ├── data/                   # 模块化数据
+│   │   ├── index.ts
+│   │   ├── component-details.ts
+│   │   └── component-alternatives.ts
 │   ├── recommended-configs.ts  # 推荐配置
 │   ├── utils.ts                # 工具函数
 │   ├── toast.ts                # Toast 通知
-│   ├── firebase.ts             # Firebase 配置
-│   └── firebase-service.ts     # Firebase 服务
+│   ├── supabase.ts             # Supabase 配置
+│   ├── supabase-service.ts     # Supabase 服务
+│   ├── auth.ts                 # 认证工具
+│   └── logger.ts              # 日志工具
 │
 ├── types/                        # TypeScript 类型定义
 │   └── index.ts
@@ -182,8 +193,7 @@ src/
 ### Core Layer (核心层)
 
 - **Store**: Zustand 状态管理（配置状态、认证状态）
-- **Firebase Service**: Firebase 初始化、认证、Firestore 数据访问
-- **Three.js Tools**: 3D 渲染引擎封装
+- **Supabase Service**: Supabase 初始化、认证、数据库访问
 - **Types**: 全局 TypeScript 类型定义和接口
 - **Constants**: 应用级常量
 
@@ -241,10 +251,10 @@ src/
 
 - [数据流设计](./data-flow.md)
 - [组件设计规范](./component-design.md)
-- [API 接口规范](../api/firestore.md)
+- [API 接口规范](../api/supabase-api.md)
 - [开发规范](../development/coding-standards.md)
 
 ---
 
-**最后更新**: 2026-05-26
-**版本**: v3.4.1
+**最后更新**: 2026-07-02
+**版本**: v3.8.0

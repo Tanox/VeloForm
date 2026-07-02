@@ -70,7 +70,7 @@ export function BikeTypeSelector() {
             whileHover={{ scale: 1.02, y: -4 }}
             whileTap={{ scale: 0.98 }}
             className={cn(
-              'relative overflow-hidden p-6 sm:p-7 rounded-2xl text-left transition-all duration-300 touch-target group min-h-[180px] sm:min-h-[200px]',
+              'relative overflow-hidden p-6 sm:p-7 rounded-3xl text-left transition-all duration-300 touch-target group min-h-[180px] sm:min-h-[200px]',
               isActive
                 ? 'bg-gradient-to-br from-surface-secondary to-surface shadow-xl border-2 border-transparent ring-2 ring-primary/30'
                 : `bg-surface-secondary/80 backdrop-blur-sm border-2 border-border-light hover:border-primary/30 ${info.hoverGradient}`

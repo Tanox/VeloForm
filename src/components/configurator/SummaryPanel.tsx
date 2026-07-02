@@ -101,7 +101,7 @@ export function SummaryPanel() {
           <div className="grid grid-cols-2 gap-3 sm:gap-4" role="list">
             <motion.div
               role="listitem"
-              className="relative bg-surface-tertiary/50 backdrop-blur-sm border border-border-light rounded-2xl p-4 sm:p-5 overflow-hidden"
+              className="relative bg-surface-tertiary/50 backdrop-blur-sm border border-border-light rounded-3xl p-4 sm:p-5 overflow-hidden"
               whileHover={{ scale: 1.02, y: -2 }}
               transition={{ duration: 0.2 }}
             >
@@ -133,7 +133,7 @@ export function SummaryPanel() {
 
             <motion.div
               role="listitem"
-              className="relative bg-surface-tertiary/50 backdrop-blur-sm border border-border-light rounded-2xl p-4 sm:p-5 overflow-hidden"
+              className="relative bg-surface-tertiary/50 backdrop-blur-sm border border-border-light rounded-3xl p-4 sm:p-5 overflow-hidden"
               whileHover={{ scale: 1.02, y: -2 }}
               transition={{ duration: 0.2 }}
             >

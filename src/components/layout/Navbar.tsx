@@ -297,7 +297,7 @@ export function Navbar({ onNavigate }: NavbarProps) {
               {/* Footer */}
               <div className="absolute bottom-0 left-0 right-0 p-6 border-t border-border-light">
                 <p className="text-sm text-muted text-center">
-                  Veloform v3.7.0
+                  Veloform v3.8.0
                 </p>
               </div>
             </motion.div>

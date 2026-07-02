@@ -1,8 +1,8 @@
 # 数据模型规范
 
 > **路径**: `/openspec/api/data-models.md`  
-> **版本**: v3.4.1  
-> **更新日期**: 2026-05-05
+> **版本**: v3.8.0  
+> **更新日期**: 2026-07-02
 
 ## 概述
 
@@ -80,8 +80,8 @@ function validateComponent(comp: ConfigComponent): boolean {
 
 | 属性 | 类型 | 必填 | 约束 | 说明 |
 |------|------|------|------|------|
-| `id` | `string` | No | UUID v4 | Firestore 文档 ID |
-| `userId` | `string` | Yes* | Firebase UID | 所有者 UID（服务器端设置） |
+| `id` | `string` | No | UUID v4 | Supabase 文档 ID |
+| `userId` | `string` | Yes* | Supabase Auth UID | 所有者 UID（服务器端设置） |
 | `bikeType` | `string` | Yes | `'Road' \| 'MTB' \| 'Fold'` | 车型类别 |
 | `name` | `string` | Yes | Max 200 chars | 构建名称 |
 | `components` | `ConfigComponent[]` | Yes | Max 50 items | 选中组件列表 |
