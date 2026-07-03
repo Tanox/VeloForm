@@ -8,7 +8,7 @@ const STATIC_ASSET_PATTERN = /\.(js|css|ico|svg|png|jpg|jpeg|gif|webp)$/;
 const CSP_POLICY = [
   "default-src 'self'",
   // Allow Supabase PostgREST (REST API), Realtime, Auth connections
-  "connect-src 'self' https://*.supabase.co https://*.supabase.io",
+  "connect-src 'self' https://*.supabase.co https://*.supabase.in",
   // Frame: Supabase Auth redirects may use iframes
   "frame-src 'self' https://*.supabase.co",
   // Images from self, external CDNs, and Supabase Storage

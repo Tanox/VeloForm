@@ -4,16 +4,15 @@ import withPWA from 'next-pwa';
 const nextConfig = {
   reactStrictMode: true,
   images: {
-    // Allow images from Firebase Storage and Supabase
+    // Allow images from Supabase Storage
     remotePatterns: [
-      { protocol: 'https', hostname: 'firebasestorage.googleapis.com' },
       { protocol: 'https', hostname: '*.supabase.co' },
       { protocol: 'https', hostname: '*.supabase.in' },
     ],
   },
   webpack: (config, { isServer }) => {
     if (isServer) {
-      config.externals = [...(config.externals || []), 'firebase', 'firebase-admin'];
+      config.externals = [...(config.externals || []), 'firebase-admin'];
     } else {
       // 防止 undici 和其他 Node.js 库被打包到客户端
       config.resolve.fallback = {
