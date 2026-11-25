@@ -1,6 +1,6 @@
 # Veloform 仓库协作约定
 
-> **版本**：v4.4.13
+> **版本**：v4.4.14
 > **适用范围**：所有参与 Veloform 开发的 AI 助手与人类贡献者
 > **详细规范**：[docs/PROJECT_GUIDELINES.md](./docs/PROJECT_GUIDELINES.md)
 

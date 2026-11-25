@@ -219,7 +219,7 @@ MIT License
 
 ## Version
 
-Current version: **v4.4.13**
+Current version: **v4.4.14**
 Last updated: 2026-11-22
 
 For detailed changelog, see [CHANGELOG.md](./CHANGELOG.md).
