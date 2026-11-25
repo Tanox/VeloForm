@@ -167,14 +167,14 @@ See the [User Guide](./docs/user/user-guide.md), [Feature Modules](./docs/produc
 
 ### FAQ
 
-| Question | Short answer |
-| :--- | :--- |
-| Do I need an account? | No. Guests can configure, compute cost/weight, save locally, compare and share; only cloud sync requires sign-in. |
-| Are the prices real? | No. They are simulated build costs for comparison, not commercial quotes. |
-| Which languages are supported? | `en` / `zh-CN` / `ja`, cycled from the navbar and persisted in the browser. |
-| Why is a share link invalid? | Links contain length-limited encoded config; truncation, edits or old versions fail validation. Generate a new one. |
-| Can I lose my builds? | Guest data lives in localStorage and is lost when browser data is cleared; signed-in builds are isolated by `user_id` in Supabase. |
-| Does it work offline? | No full offline support; pages and cloud features need network access. |
+| Question                       | Short answer                                                                                                                       |
+| :----------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
+| Do I need an account?          | No. Guests can configure, compute cost/weight, save locally, compare and share; only cloud sync requires sign-in.                  |
+| Are the prices real?           | No. They are simulated build costs for comparison, not commercial quotes.                                                          |
+| Which languages are supported? | `en` / `zh-CN` / `ja`, cycled from the navbar and persisted in the browser.                                                        |
+| Why is a share link invalid?   | Links contain length-limited encoded config; truncation, edits or old versions fail validation. Generate a new one.                |
+| Can I lose my builds?          | Guest data lives in localStorage and is lost when browser data is cleared; signed-in builds are isolated by `user_id` in Supabase. |
+| Does it work offline?          | No full offline support; pages and cloud features need network access.                                                             |
 
 More questions and troubleshooting: [FAQ & Troubleshooting](./docs/user/faq-troubleshooting.md).
 
