@@ -1,18 +1,18 @@
 # Veloform 项目开发指南
 
 > **路径**: `/docs/PROJECT_GUIDELINES.md`
-> **版本**: v4.4.11
-> **更新日期**: 2026-07-28
+> **版本**: v4.4.13
+> **更新日期**: 2026-11-25
 
 ## 概述
 
-本文档定义 Veloform 项目的协作流程、开发工作流和团队规范。技术架构和详细编码规范请参阅 [规范文档](./README.md)。
+本文档定义 Veloform 的协作流程、开发工作流与团队规范，适用于全部贡献者。技术架构与详细规范见 [规范文档索引](./README.md)，仓库级强制约定见 [`AGENTS.md`](../AGENTS.md)。
 
 ---
 
 ## 快速开始
 
-### 本地开发环境设置
+### 本地开发环境
 
 1. **克隆仓库**：
 
@@ -31,30 +31,26 @@
 
    ```bash
    cp .env.example .env
-   # 编辑 .env 填入 Supabase 配置（见 .env.example）
+   # 填入 Supabase 配置（URL 与 anon key），见 .env.example
    ```
 
-4. **启动开发服务器**：
-
-   ```bash
-   npm run dev
-   ```
-
-5. **访问应用**：
-   - 浏览器打开 `http://localhost:3000`
+4. **启动开发服务器**：`npm run dev`，浏览器访问 `http://localhost:3000`。
 
 ### 常用命令
 
-| 命令                    | 说明                                 |
-| ----------------------- | ------------------------------------ |
-| `npm run dev`           | 本地开发服务器（端口 3000）          |
-| `npm run build`         | 生产构建                             |
-| `npm run build:tmp`     | 生产构建（输出到 `.tmp/next/build`） |
-| `npm run clean:tmp`     | 清空 `.tmp/` 临时目录                |
-| `npm run test`          | 执行单元测试                         |
-| `npm run lint`          | ESLint 代码检查                      |
-| `npm run watch`         | 开发模式构建并监听                   |
-| `npm run serve:ssr:app` | 运行 SSR 服务                        |
+| 命令                                       | 说明                                     |
+| :----------------------------------------- | :--------------------------------------- |
+| `npm run dev`                              | 本地开发服务器（端口 3000）              |
+| `npm run build`                            | 生产构建                                 |
+| `npm run build:tmp`                        | 生产构建到固定临时目录 `.tmp/next/build` |
+| `npm run start`                            | 启动生产服务                             |
+| `npm run typecheck`                        | TypeScript 类型检查                      |
+| `npm run lint` / `lint:fix`                | ESLint 检查 / 修复                       |
+| `npm run format:check` / `format`          | Prettier 检查 / 格式化                   |
+| `npm test` / `npm run test:coverage`       | 单元测试 / 覆盖率报告                    |
+| `npm run check`                            | typecheck + lint + test 一次性门禁       |
+| `npm run clean:tmp`                        | 清空 `.tmp/`（保留目录本身）             |
+| `npm run split:styles` / `split:prototype` | 重新生成样式 / 原型分片                  |
 
 ---
 
@@ -62,331 +58,154 @@
 
 ### 分支策略
 
-**主分支**：
+- `main`：稳定版本，生产部署来源。
+- `dev`：集成分支（如启用；仓库现仅保留 `main` 与 `dev`）。
+- 功能分支命名：
 
-- `main` - 稳定版本，所有部署来自此分支
+  ```
+  feature/<描述>     - 新功能
+  fix/<描述>         - Bug 修复
+  docs/<描述>        - 文档更新
+  hotfix/<描述>      - 紧急修复
+  refactor/<描述>    - 代码重构
+  ```
 
-**功能分支命名**：
+### 提交与 PR
 
-```
-feature/<描述>     - 新功能开发
-fix/<描述>         - Bug 修复
-docs/<描述>        - 文档更新
-hotfix/<描述>      - 紧急修复
-refactor/<描述>    - 代码重构
-```
+1. 从最新 `main` 创建分支；开发完成后本地跑 `npm run check` 与 `npm run format:check`。
+2. 提交信息采用 Conventional Commits：`<type>(<scope>): <简短描述>`，scope 与描述使用中文。
+3. 推送分支并创建 PR；PR 描述包含变更摘要、测试方式、关联 Issue。
 
-**示例**：
+**type 取值**：`feat` / `fix` / `docs` / `style` / `refactor` / `test` / `chore`。
 
-- `feature/add-suspension-selector`
-- `fix/supabase-auth-error-handling`
-- `docs/update-api-specification`
+**PR 前检查**：
 
-### 提交流程
+- [ ] `npm run check` 与 `npm run format:check` 通过
+- [ ] `npm run test:coverage` 达标（80 / 75 / 85 / 80）
+- [ ] 构建通过（本地 `npm run build:tmp` 或 CI）
+- [ ] 相关文档、词条与版本展示位已同步
+- [ ] 临时文件均在 `.tmp/`，根目录无散落产物
 
-1. **从 main 创建分支**：
-
-   ```bash
-   git checkout main
-   git pull origin main
-   git checkout -b feature/my-new-feature
-   ```
-
-2. **开发与提交**：
-
-   ```bash
-   # 编写代码...
-   git add .
-   git commit -m "feat(components): add suspension selector"
-   ```
-
-3. **推送到远程**：
-
-   ```bash
-   git push origin feature/my-new-feature
-   ```
-
-4. **创建 Pull Request**
-
-### 提交信息规范
-
-采用 [Conventional Commits](https://www.conventionalcommits.org/) 格式：
-
-```
-<type>(<scope>): <简短描述>
-
-[可选的详细描述]
-
-[可选的 footer]
-```
-
-**Type 类型**：
-
-- `feat` - 新功能
-- `fix` - Bug 修复
-- `docs` - 文档更新
-- `style` - 代码格式（不影响逻辑）
-- `refactor` - 重构
-- `test` - 测试相关
-- `chore` - 构建/配置等杂项
-
-**示例**：
-
-```
-feat(components): add MTB suspension selector
-
-- Add SuspensionCategory enum
-- Update component-selector modal
-- Filter components by bikeType
-
-Closes #123
-```
-
----
-
-## 协作规范
-
-### Pull Request 流程
-
-**创建 PR 前检查**：
-
-- [ ] 所有测试通过 (`npm run test`)
-- [ ] Lint 检查通过 (`npm run lint`)
-- [ ] 构建成功 (`npm run build`)
-- [ ] 更新了相关文档
-- [ ] 提交信息符合规范
-
-**PR 描述模板**：
-
-```markdown
-## 变更摘要
-
-简要描述本次变更的目的和内容
-
-## 测试方式
-
-1. 步骤一
-2. 步骤二
-3. 预期结果
-
-## 关联 Issue
-
-Closes #123
-
-## 截图（如适用）
-
-[添加截图]
-```
-
-**审核要求**：
-
-- 至少一位团队成员审核通过
-- 所有评论已解决
-- CI 检查全部通过
-
-### 代码审查要点
-
-Reviewer 应关注：
-
-1. **功能正确性**：是否实现了需求
-2. **代码质量**：是否符合编码规范
-3. **测试覆盖**：是否有足够的测试
-4. **性能影响**：是否引入性能问题
-5. **安全性**：是否有安全漏洞
-6. **可维护性**：代码是否清晰易懂
+**审核要点**：功能正确性、代码质量、测试覆盖、性能影响、安全性、可维护性。
 
 ---
 
 ## 文档体系
 
-Veloform 采用分层文档体系：
+Veloform 采用分层规范体系，层级与冲突处理见 [规范文档索引](./README.md#规范优先级与适用范围)。
 
-### 规范文档 (docs/)
+| 类别           | 入口                                                                          | 适用                       |
+| :------------- | :---------------------------------------------------------------------------- | :------------------------- |
+| 仓库级强制约定 | [`AGENTS.md`](../AGENTS.md)                                                   | 临时目录、门禁、版本、协作 |
+| 规范索引       | [`docs/README.md`](./README.md)                                               | 所有规范文档导航           |
+| 产品规范       | [`SPEC.md`](./SPEC.md)                                                        | 产品范围与技术边界         |
+| 开发指南       | 本文                                                                          | 协作、提交、环境           |
+| 专题规范       | `docs/{architecture,api,development,deployment,security,performance,design}/` | 各领域实现约束             |
+| 任务单源       | [`tasks.md`](./tasks.md) / [`tasks-done.md`](./tasks-done.md)                 | 任务状态与归档             |
 
-详细的技术规范和开发指南：
-
-- **[docs/README.md](./README.md)** - 规范索引入口
-- **架构规范** - 架构设计、数据流、组件设计
-- **API 规范** - Firestore 接口、数据模型
-- **开发规范** - 编码标准、测试规范
-- **部署规范** - 环境配置、部署流程
-
-### 项目文档 (根目录)
-
-面向用户和贡献者的高层文档：
-
-- **[README.md](../README.md)** / **[README_EN.md](../README_EN.md)** - 项目概述
-- **[PROJECT_GUIDELINES.md](./PROJECT_GUIDELINES.md)** - 本开发指南
-- **[CHANGELOG.md](./CHANGELOG.md)** - 版本变更历史
-- **[CHANGELOG.md](../CHANGELOG.md)** - 改进记录
+根目录文档：[README.md](../README.md) / [README_EN.md](../README_EN.md) / [CHANGELOG.md](../CHANGELOG.md)。
 
 ### 何时更新文档
 
-| 变更类型     | 需更新的文档                    |
-| ------------ | ------------------------------- |
-| 新功能       | CHANGELOG.md, 相关 API 文档     |
-| Bug 修复     | CHANGELOG.md                    |
-| 架构调整     | 架构规范文档                    |
-| API 变更     | API 规范文档                    |
-| 部署流程变化 | 部署规范文档                    |
-| 规范调整     | PROJECT_GUIDELINES.md, 开发规范 |
+| 变更类型        | 需更新的文档                                             |
+| :-------------- | :------------------------------------------------------- |
+| 新功能          | CHANGELOG.md、SPEC.md（如影响范围）、相关 API 文档       |
+| Bug 修复        | CHANGELOG.md、tasks.md 状态                              |
+| 架构 / API 调整 | 对应专题规范、数据模型                                   |
+| 流程 / 规范调整 | AGENTS.md、本文、规范标准化.md                           |
+| 新增语言 / 文案 | [国际化规范](./development/i18n-guidelines.md)、三语词条 |
 
 ---
 
 ## 编码规范快速参考
 
-详细的编码规范请参阅 [docs/development/coding-standards.md](./development/coding-standards.md)。以下是核心要点：
+完整规范见 [编码规范](./development/coding-standards.md)。
 
 ### TypeScript
 
-- 避免使用 `any`，使用明确类型
-- 导出函数和类必须标注返回类型
-- 使用泛型增强类型安全
+- `strict` 开启，避免 `any`、`@ts-ignore`；导出函数标注返回类型。
+- 单源码文件超过 200 行按职责拆分；文档 `.md` 不拆分。
 
 ### React / Next.js
 
-- 使用函数组件
-- 优先使用 Zustand 进行状态管理
-- 合理使用 Hooks（useState, useEffect, useCallback, useMemo）
+- 函数组件；客户端组件显式 `'use client'`，服务端组件用于静态渲染。
+- 优先 Zustand 做全局状态管理，避免返回新对象的选择器引发全量重渲染。
+- 主要容器与关键 DOM 元素加语义化 `id`（kebab-case）。
 
 ### 样式
 
-- 使用 Tailwind CSS 实用类
-- 移动优先响应式设计
-- 支持暗色模式
+- Tailwind CSS 实用类 + CSS 变量设计 token；移动优先；支持深浅主题。
+- `src/app/styles/*.css` 为编译产物，改动须经 `npm run split:styles` 重新生成。
 
 ### 测试
 
-- 新功能必须配套单元测试
-- 测试覆盖率目标：≥80%
-- 测试文件命名：`*.spec.ts`
-
-详细规范见 [开发规范](./development/coding-standards.md)
+- 新功能配套单元测试，Bug 修复补充回归测试；测试文件命名 `*.test.ts` / `*.test.tsx`。
+- 覆盖率门槛：`lines 80 / branches 75 / functions 85 / statements 80`。
 
 ---
 
 ## 测试要求
 
-**基本要求**：
-
-- 新功能必须配套单元测试
-- Bug 修复应补充回归测试
-- 测试文件与被测文件同目录
-
-**覆盖率目标**：
-
-- 语句覆盖率: ≥ 80%
-- 分支覆盖率: ≥ 75%
-- 函数覆盖率: ≥ 85%
-
-**运行测试**：
-
 ```bash
-npm run test           # 运行测试
-npm run test -- --coverage  # 生成覆盖率报告
+npm test              # 运行全部测试
+npm run test:coverage # 生成覆盖率报告
 ```
 
-详细测试规范见 [测试规范](./development/testing.md)
+Vitest 3.x，测试池 `forks`（Windows 兼容）；覆盖率统计口径由 `vitest.config.ts` 显式限定，详见 [测试规范](./development/testing.md)。
 
 ---
 
-## 临时文件与产物目录规范
+## 临时文件与产物目录
 
-> 目的：仓库根目录保持整洁，临时文件与构建产物统一收敛到固定子目录，避免根目录堆积
-> `.next-*` 一类变体目录（历史上曾残留 12 个变体目录、约 1.5GB）。
+完整强制规则见 [`AGENTS.md`](../AGENTS.md#1-临时文件与产物目录强制)。核心约束：
 
-### 目录约定
-
-| 目录                                       | 用途                                                   | 是否入库           |
-| ------------------------------------------ | ------------------------------------------------------ | ------------------ |
-| `.tmp/`                                    | **唯一临时目录**：一次性脚本、日志、探针、临时构建产物 | 否（`.gitignore`） |
-| `.tmp/next/build/`                         | 临时构建输出（`npm run build:tmp`）                    | 否                 |
-| `.next/`                                   | 平台约定构建目录（Vercel / Cloudflare 依赖）           | 否                 |
-| `scripts/`                                 | 正式工具脚本（须入库）                                 | 是                 |
-| `coverage/`、`coverage-check/`、`reports/` | 覆盖率与报告产物                                       | 否                 |
-
-### 强制规则
-
-1. **禁止在仓库根目录创建临时文件**：`.tmp-*`、`_tmp_*`、`*.log`、`*.out`、`*.txt` 等一律不得落在根目录。
-2. **临时构建目录固定为 `.tmp/next/build`**：Next.js 按 `distDir` 精确匹配 `tsconfig.json` 的
-   `include` 片段，目录改名会导致 `tsconfig.json` 被自动改写并堆积历史路径，因此路径必须固定。
-3. **`NEXT_DIST_DIR` 只能指向 `.tmp/` 下的路径**：`next.config.mjs` 会校验，越界直接抛错，
-   从机制上杜绝根目录再次出现 `.next-*` 变体目录。
-4. **旧构建目录用「重命名归档」代替删除**：归档至 `.tmp/next/stale-<时间戳>`，避免触发 IDE 批量删除护栏。
-5. **会话结束前清理**：`npm run clean:tmp` 清空 `.tmp/`（保留目录本身）。
-6. **门禁必须忽略临时目录**：ESLint（`ignorePatterns`）、Prettier（`.prettierignore`）、
-   Vitest（`exclude`）、TypeScript（`exclude`）均已配置忽略 `.tmp/`，避免临时脚本造成门禁假红。
-
-### 命令
-
-```bash
-npm run build:tmp    # 构建到 .tmp/next/build（不污染根目录）
-npm run clean:tmp    # 清空 .tmp/ 临时目录
-```
+- `.tmp/` 是**唯一**临时目录；根目录禁止散落 `.tmp-*` / `*.log` / `*.txt`。
+- 临时构建固定输出到 `.tmp/next/build`；`.next/` 为平台约定目录，不新增 `.next-*` 变体。
+- `NEXT_DIST_DIR` 越出 `.tmp/` 时 `next.config.mjs` 直接抛错。
+- 旧构建目录以「重命名归档」代替删除，规避 IDE 批量删除护栏；会话结束 `npm run clean:tmp`。
 
 ---
 
 ## 环境配置
 
-### 环境变量管理
-
-**重要**：所有私密配置不应提交到仓库。
-
-1. **复制模板**：
-
-   ```bash
-   cp .env.example .env
-   ```
-
-2. **填写配置**：
-   编辑 `.env` 文件，填入 Supabase 配置（见 `.env.example`）
-
-3. **Git 忽略**：
-   `.gitignore` 已配置忽略 `.env*` 文件
-
-### Supabase 配置获取
-
-1. 访问 [Supabase Dashboard](https://supabase.com/dashboard)
-2. 选择项目 > Project Settings
-3. 在 "Your apps" 中找到 Web App 配置
-4. 复制对应值到 `.env` 文件
+1. `cp .env.example .env`，只保留 Supabase 契约所需变量（`NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`）。
+2. 私密值不得提交；本地 `.env*` 由 `.gitignore` 忽略（以实际配置为准）。
+3. 生产密钥只在部署平台配置；前端代码与日志禁止出现密钥或 Token。
+4. 获取配置：Supabase Dashboard → Project Settings → API。
 
 ---
 
 ## 常见问题
 
-### Q: 如何调试 SSR 问题？
-
-A: Three.js 和 DOM 操作需要平台检查：
+### Q: 如何调试浏览器 / SSR 差异？
 
 ```typescript
-if (isPlatformBrowser(this.platformId)) {
-  // Browser-only code
-}
+'use client';
+// 客户端专属逻辑在 useEffect 或条件中访问 window
+useEffect(() => {
+  if (typeof window === 'undefined') return;
+  // 浏览器 API 调用
+}, []);
 ```
 
-### Q: 如何处理 Supabase 认证错误？
+### Q: Supabase 认证错误如何排查？
 
-A: 参考 [数据模型规范](./api/data-models.md) 中的验证策略，以及 `supabase/migrations/` 中的 RLS 策略。
+检查 `.env` 两个必需变量、RLS 策略（`supabase/migrations/`）与 [安全指南](./security/security-guidelines.md)。
 
-### Q: Bundle Size 超出预算怎么办？
+### Q: Bundle 超出预算？
 
-A:
-
-1. 检查是否有未使用的导入
-2. 使用懒加载路由
-3. 优化图片资源（使用 WebP）
+检查未使用导入 → 用 `next/dynamic` 拆分非首屏区块 → 优化图片资源。详见 [性能优化](./performance/optimization.md)。
 
 ---
 
 ## 相关资源
 
-- **[规范索引](./README.md)** - 完整技术文档
-- **[项目 README](../README.md)** - 项目概述
-- **[变更日志](../CHANGELOG.md)** - 版本历史
+- [仓库协作约定](../AGENTS.md)
+- [规范索引](./README.md)
+- [项目 README](../README.md) / [变更日志](../CHANGELOG.md)
 
 ---
 
-**文档路径**: `/docs/PROJECT_GUIDELINES.md`  
-**最后更新**: 2026-05-05  
-**版本**: v4.4.11
+**文档路径**: `/docs/PROJECT_GUIDELINES.md`
+**最后更新**: 2026-11-25
+**版本**: v4.4.13

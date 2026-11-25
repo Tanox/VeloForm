@@ -187,9 +187,9 @@
 
 ### 5.3 相关文档
 
-- [架构规范](../architecture/ARCHITECTURE.md)
-- [项目规范](../STANDARDS.md)
-- [开发指南](../guides/DEVELOPMENT.md)
+- [架构概览](./overview.md)
+- [规范文档索引](../README.md)
+- [项目开发指南](../PROJECT_GUIDELINES.md)
 
 ### 5.4 内部资源
 

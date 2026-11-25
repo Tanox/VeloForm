@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.4.13] - 2026-11-25
+
+### 文档体系完善与评估
+
+- 六大文档模块落地：项目概述（背景 / 目标 / 非目标 / 选型理由 / 架构说明）、安装部署、功能模块（含 Mermaid 流程图）、OpenAPI 3.1 接口契约、用户操作指南、FAQ 与故障排除。
+- 重写 `docs/deployment/environments.md`，删除 Angular / Firebase 历史内容；完善 `docs/SPEC.md` 概述与架构说明。
+- 同步开展代码 / 架构 / 性能 / UX 评估，形成 `docs/optimization/improvements.md`（12 条标准化建议：背景 / 方案 / 效果 / 优先级）。
+- 未完成任务、待验证细节与计划优化项统一登记 `docs/tasks.md`，按 P1–P3 排序并标注责任人角色与计划完成时间。
+- 版本 bump 至 v4.4.13，同步全部展示位；历史 CHANGELOG 条目未改写。
+- 文档准确性复核：修正 OpenAPI 3.1 参数规范、部署文档分支名（`develop` → `dev`）；核验 43 个 .md 文件链接 0 断链；登记 VERIFY-07（CI 触发分支同步）。
+
+## [4.4.12] - 2026-11-22
+
+### 文档 / 规范 / 记忆整理
+
+- 规范体系收口：`docs/README.md` 重写为分类索引并新增规范优先级链与冲突处理规则；`docs/规范标准化.md` 统一术语表、修正 Markdown 规则、补齐关键规范索引；`docs/PROJECT_GUIDELINES.md` 删除过时命令与重复章节。
+- 补齐缺失规范：新增 `docs/development/i18n-guidelines.md`（三语词条、切换与持久化、格式化与测试要求）。
+- 修正过时内容：架构概览技术栈与仓库地址、测试规范命令与配置名、数据模型与部署文档的 Firebase 历史标注、原型说明断链、产品规范语言列表与版本表。
+- 项目记忆重组：当前事实 / 核心决策 / 外部约定 / 历史归档四层结构，标注时效性与可信度；与 `AGENTS.md` 建立双向引用。
+- 版本号按仓库约定 bump 至 v4.4.12 并同步全部展示位；历史 CHANGELOG 条目未改写。
+
 ## [4.4.11] - 2026-11-12
 
 ### 工程化 / 目录治理

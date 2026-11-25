@@ -1,6 +1,6 @@
 # Veloform 仓库协作约定
 
-> **版本**：v4.4.11
+> **版本**：v4.4.13
 > **适用范围**：所有参与 Veloform 开发的 AI 助手与人类贡献者
 > **详细规范**：[docs/PROJECT_GUIDELINES.md](./docs/PROJECT_GUIDELINES.md)
 
@@ -33,11 +33,15 @@
 - 版本单一来源是 `package.json`，构建期注入页脚 `V{version}· build {yymmddhhmm}`（10 位时间戳）。
 - **每次修改至少 bump 一次 patch**，并同步版本展示位：`package.json` / `package-lock.json` /
   `README.md` / `README_EN.md` / `docs/SPEC.md` / `docs/README.md` / `docs/PROJECT_GUIDELINES.md` /
-  `docs/tasks.md` / `docs/tasks-done.md` / `prototype/README.md` / `src/lib/constants/app.ts` /
-  `CHANGELOG.md`。
+  `docs/规范标准化.md` / `docs/development/i18n-guidelines.md` / `docs/tasks.md` /
+  `docs/tasks-done.md` / `prototype/README.md` / `src/lib/constants/app.ts` / `CHANGELOG.md`。
 - **只有被改动的文件**更新 `// 文件路径: xxx vX.Y.Z` 头注释，禁止全仓批量刷写；
   历史 CHANGELOG 中的旧版本号不得改写。
 - 唯一任务单源是 `docs/tasks.md`，已完成任务归档至 `docs/tasks-done.md`。
+- 规范入口为 `docs/README.md`（分类索引 + 优先级链），文档格式见 `docs/规范标准化.md`；
+  AI 会话记忆入口为 `.codebuddy/memory/MEMORY.md`（当前事实 + 索引），历史日志归档于
+  `.codebuddy/memory/archive/`。规范或记忆与当前代码 / 构建结果冲突时，以可验证事实为准，
+  并将修订登记到 `docs/tasks.md`。
 
 ## 4. 提交与协作
 

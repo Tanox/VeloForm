@@ -109,7 +109,7 @@ For detailed development guidelines, see [docs/PROJECT_GUIDELINES.md](docs/PROJE
 
 ### Prerequisites
 
-- Node.js >= 18.x
+- Node.js 20 LTS（见 `.nvmrc`）
 - npm or pnpm
 - Supabase project (for Postgres database + Row Level Security)
 
@@ -219,7 +219,7 @@ MIT License
 
 ## Version
 
-Current version: **v4.4.11**
-Last updated: 2026-11-11
+Current version: **v4.4.13**
+Last updated: 2026-11-22
 
 For detailed changelog, see [CHANGELOG.md](./CHANGELOG.md).

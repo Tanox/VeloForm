@@ -1,33 +1,36 @@
-# Veloform 架构概览 (v4.2.1)
+# Veloform 架构概览
+
+> **路径**: `/docs/architecture/overview.md`
+> **版本**: v4.4.13
+> **更新日期**: 2026-11-22
 
 ## 项目概述
 
-Veloform 是一个本地化（EN/ZH-CN）、高性能的自行车配置器，专为骑行者设计，支持 **公路车**、**山地车** 和 **折叠车** 三类车型的自定义构建模拟。具备实时价格和重量计算、Supabase 后端持久化，采用工业奢华极简设计风格。
+Veloform 是一个本地化（`en` / `zh-CN` / `ja` 三语）、高性能的自行车配置器，专为骑行者设计，支持 **公路车**、**山地车** 和 **折叠车** 三类车型的自定义构建模拟。具备实时价格和重量计算、Supabase 后端持久化，采用工业奢华极简设计风格。
 
 - **生产地址**: `https://veloform.app`
-- **代码仓库**: `https://github.com/sutchan/Veloform`
+- **代码仓库**: `https://github.com/Tanox/VeloForm`
 
 ---
 
 ## 技术栈
 
-| 层级            | 技术                                   | 版本             |
-| :-------------- | :------------------------------------- | :--------------- |
-| **框架**        | Next.js (App Router)                   | ^14.1.0          |
-| **UI 库**       | React                                  | ^18.2.0          |
-| **语言**        | TypeScript                             | ^5               |
-| **样式**        | Tailwind CSS (Mobile-first)            | ^3.4.0           |
-| **组件系统**    | shadcn/ui (base-nova) + @base-ui/react | ^1.5.0           |
-| **状态管理**    | Zustand                                | ^4.5.0           |
-| **后端/数据库** | Supabase (PostgreSQL)                  | ^2.45.0          |
-| **动画**        | Framer Motion                          | ^10.16.4         |
-| **图标**        | Lucide React                           | ^0.294.0         |
-| **通知**        | Sonner                                 | ^2.0.7           |
-| **代码检查**    | ESLint + Prettier                      | ^8 / ^3.2.0      |
-| **测试**        | Vitest + Testing Library               | ^1.2.0 / ^14.2.0 |
-| **部署**        | Vercel / EdgeOne Pages                 | —                |
-| **PWA**         | next-pwa                               | ^5.6.0           |
-| **国际化**      | Custom I18n hook (locales/)            | —                |
+| 层级              | 技术                         | 版本             |
+| :---------------- | :--------------------------- | :--------------- |
+| **框架**          | Next.js（App Router）        | 14.2.35          |
+| **UI 库**         | React                        | ^18.2.0          |
+| **语言**          | TypeScript                   | ^5               |
+| **样式**          | Tailwind CSS（Mobile-first） | ^3.4.0           |
+| **组件系统**      | @base-ui/react               | 1.9.0            |
+| **状态管理**      | Zustand                      | ^4.5.0           |
+| **后端 / 数据库** | Supabase（PostgreSQL）+ RLS  | ^2.45.0          |
+| **动画**          | Framer Motion                | ^10.16.4         |
+| **图标**          | Lucide React                 | ^0.294.0         |
+| **通知**          | Sonner                       | ^2.0.7           |
+| **代码检查**      | ESLint + Prettier            | ^8 / ^3.2.0      |
+| **测试**          | Vitest + Testing Library     | ^3.2.0 / ^14.2.0 |
+| **部署**          | Vercel                       | —                |
+| **国际化**        | `en` / `zh-CN` / `ja` 三语   | —                |
 
 ---
 
@@ -84,14 +87,20 @@ app.tsx (root)
 Supabase 在客户端通过 `@supabase/supabase-js` 直接调用，支持 Row Level Security (RLS) 策略进行数据访问控制。使用 Next.js 动态导入避免服务端 bundle 膨胀。
 
 ```typescript
-// lib/config-service.ts
-import { supabase } from '@/lib/supabase/client';
+// src/lib/supabase-service.ts（示意，以当前源码为准）
+import { getSupabaseClient } from '@/lib/supabase';
 
-export async function saveConfig(config: BikeConfig) {
-  const { data, error } = await supabase.from('configurations').upsert(config).select().single();
-
+export async function saveConfigurationToSupabase(config: Configuration, userId?: string) {
+  const client = getSupabaseClient();
+  if (!client) throw new Error('Supabase 未初始化');
+  // 草稿走 insert，已有 uuid 走 update；错误须显式返回，禁止吞异常返回伪 id
+  const { data, error } = await client
+    .from('configurations')
+    .insert(/* row */)
+    .select('id')
+    .single();
   if (error) throw error;
-  return data;
+  return data.id;
 }
 ```
 
@@ -100,8 +109,8 @@ export async function saveConfig(config: BikeConfig) {
 - 使用 `use client` 指令明确标识���户端组件
 - 服务端组件用于数据获取和布局，减少客户端 JavaScript
 - 使用 Zustand hooks 进行状态管理，避免 prop drilling
-- 基于 shadcn/ui (base-nova) 和 @base-ui/react 原语构建组件
-- 组件文件名使用 `kebab-case`（shadcn 规范），导出使用 `PascalCase`
+- 基于 @base-ui/react 原语构建组件，基础 UI 与业务组件分层
+- 基础 UI 组件（`src/components/ui/`）用 kebab-case；业务组件（`configurator/`、`layout/`、`sections/`）用 PascalCase；导出统一 PascalCase
 - 遵循 4px 网格系统和设计 token 规范
 
 ---
@@ -142,19 +151,19 @@ src/
 │   │   ├── Pricing.tsx / PlanCard.tsx
 │   │   └── Cta.tsx
 │   │
-│   └── ui/                      # shadcn/ui 基础组件 (L1, 30+)
+│   └── ui/                      # 基础 UI 组件 (L1, 30+)
 │       ├── button.tsx, card.tsx, input.tsx, dialog.tsx
 │       ├── accordion, alert, alert-dialog, avatar, badge
 │       ├── checkbox, dropdown-menu/, label, popover, progress
 │       ├── radio-group, scroll-area, select/, separator, sheet
 │       ├── skeleton, slider, sonner, switch, tabs, textarea, tooltip
-│       ├── error-boundary.tsx, ErrorBoundary.tsx, AsyncBoundary.tsx
+│       ├── error-boundary.tsx, AsyncBoundary.tsx
 │       ├── LoadingScreen.tsx, Modal.tsx, ThemeToggle.tsx
 │       ├── OnboardingGuide.tsx, SupportModal.tsx, DelightToast.tsx
 │       └── DelightLayer.tsx
 │
 ├── lib/                          # 核心功能
-│   ├── i18n/                   # 国际化 (locales/en/, locales/zh-CN/)
+│   ├── i18n/                   # 国际化 (locales/en/, zh-CN/, ja/)
 │   ├── data/                   # 模块化数据 (component-details/)
 │   ├── constants/              # 应用常量 (app.ts, defaults.ts)
 │   ├── stores/                 # Zustand stores (config.ts, auth.ts, ui.ts)

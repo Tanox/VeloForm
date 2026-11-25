@@ -1,12 +1,14 @@
 # 数据模型规范
 
 > **路径**: `/docs/api/data-models.md`  
-> **版本**: v4.4.7  
-> **更新日期**: 2026-05-05
+> **版本**: v4.4.12
+> **更新日期**: 2026-11-22
 
 ## 概述
 
 本文档定义 Veloform 项目中所有核心数据实体的结构、约束和关系，包括 ConfigComponent、Configuration 和 DatabaseComponent 等实体。
+
+> **时效性与适用范围**：实体定义以当前 Supabase / PostgreSQL 实现为准；文中残留的 Firestore / Firebase UID 表述属于迁移历史，仅供追溯。实施时以 `src/types/`、`supabase/migrations/` 与实际数据库 schema 为准。
 
 ---
 
@@ -81,8 +83,8 @@ function validateComponent(comp: ConfigComponent): boolean {
 
 | 属性              | 类型                | 必填 | 约束                        | 说明                       |
 | ----------------- | ------------------- | ---- | --------------------------- | -------------------------- |
-| `id`              | `string`            | No   | UUID v4                     | Firestore 文档 ID          |
-| `userId`          | `string`            | Yes* | Firebase UID                | 所有者 UID（服务器端设置） |
+| `id`              | `string`            | No   | UUID v4                     | Supabase `configurations.id`（数据库生成） |
+| `userId`          | `string`            | Yes* | `auth.users` UUID           | 所有者 ID，对应 `auth.uid()`（会话提供） |
 | `bikeType`        | `string`            | Yes  | `'Road' \| 'MTB' \| 'Fold'` | 车型类别                   |
 | `name`            | `string`            | Yes  | Max 200 chars               | 构建名称                   |
 | `components`      | `ConfigComponent[]` | Yes  | Max 50 items                | 选中组件列表               |

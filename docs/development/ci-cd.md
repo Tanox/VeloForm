@@ -658,6 +658,6 @@ echo "✅ All smoke tests passed!"
 
 ## 相关文档
 
-- [部署规范](./environments.md)
+- [环境配置](../deployment/environments.md)
 - [测试规范](../development/testing.md)
 - [开发规范](../development/coding-standards.md)

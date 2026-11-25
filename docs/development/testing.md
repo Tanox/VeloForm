@@ -1,4 +1,4 @@
-# 测试规范 (v4.4.11)
+# 测试规范 (v4.4.12)
 
 > **说明**：E2E / Playwright 章节为可选规范示例，当前以 Vitest 单元测试与 CI 门禁为准；评估结论见 [`../tasks.md`](../tasks.md)。
 
@@ -47,7 +47,7 @@
 **配置文件**: `vite.config.ts`
 
 ```typescript
-// vite.config.ts
+// vitest.config.ts
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
@@ -526,7 +526,7 @@ test.describe('Bike Configuration', () => {
 ### 覆盖率阈值
 
 ```typescript
-// vite.config.ts
+// vitest.config.ts
 coverage: {
   thresholds: {
     statements: 80,   // ≥ 80%
@@ -540,7 +540,7 @@ coverage: {
 ### 运行覆盖率检查
 
 ```bash
-npm run test -- --coverage
+npm run test:coverage
 ```
 
 **生成报告**：
@@ -736,5 +736,5 @@ jobs:
 
 ---
 
-**最后更新**: 2026-05-26
-**版本**: v4.4.7
+**最后更新**: 2026-11-22
+**版本**: v4.4.12
