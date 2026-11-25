@@ -155,6 +155,29 @@ For detailed development guidelines, see [docs/PROJECT_GUIDELINES.md](docs/PROJE
 5. Get the Web App configuration (URL and anon key) from Project Settings
 6. Copy the values to your `.env` file
 
+### Main Workflows
+
+1. **Build a bike**: pick Road / MTB / Fold on the home page (shortcuts `1` / `2` / `3`), open a component from the build list and choose an alternative; cost and weight update live.
+2. **Save a build**: click Save in the summary bar or press `S`. Guests get a local draft with a login hint; signed-in users write to Supabase and receive a cloud id.
+3. **Library**: visit `/library` to review builds, compare up to 3, load one back into the configurator, or delete one.
+4. **Share**: open Share to generate a `/?config=<encoded>` link; recipients get the configuration restored automatically.
+5. **Sign in & sync**: email/password or Google via the navbar. Cloud and local builds merge by `updatedAt`; local-only drafts are preserved.
+
+See the [User Guide](./docs/user/user-guide.md), [Feature Modules](./docs/product/feature-modules.md) and [Installation Guide](./docs/deployment/installation.md) for details.
+
+### FAQ
+
+| Question | Short answer |
+| :--- | :--- |
+| Do I need an account? | No. Guests can configure, compute cost/weight, save locally, compare and share; only cloud sync requires sign-in. |
+| Are the prices real? | No. They are simulated build costs for comparison, not commercial quotes. |
+| Which languages are supported? | `en` / `zh-CN` / `ja`, cycled from the navbar and persisted in the browser. |
+| Why is a share link invalid? | Links contain length-limited encoded config; truncation, edits or old versions fail validation. Generate a new one. |
+| Can I lose my builds? | Guest data lives in localStorage and is lost when browser data is cleared; signed-in builds are isolated by `user_id` in Supabase. |
+| Does it work offline? | No full offline support; pages and cloud features need network access. |
+
+More questions and troubleshooting: [FAQ & Troubleshooting](./docs/user/faq-troubleshooting.md).
+
 ---
 
 ## Available Scripts
