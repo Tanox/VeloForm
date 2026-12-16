@@ -1,14 +1,14 @@
 # 数据模型规范
 
 > **路径**: `/docs/api/data-models.md`  
-> **版本**: v4.4.12
+> **版本**: v4.4.15
 > **更新日期**: 2026-11-22
 
 ## 概述
 
 本文档定义 Veloform 项目中所有核心数据实体的结构、约束和关系，包括 ConfigComponent、Configuration 和 DatabaseComponent 等实体。
 
-> **时效性与适用范围**：实体定义以当前 Supabase / PostgreSQL 实现为准；文中残留的 Firestore / Firebase UID 表述属于迁移历史，仅供追溯。实施时以 `src/types/`、`supabase/migrations/` 与实际数据库 schema 为准。
+> **时效性与适用范围**：实体定义以当前 Supabase / PostgreSQL 实现为准，字段命名与数据库 schema 一致（应用层 camelCase ↔ 数据库 snake_case 由 service 层映射）。实施时以 `src/types/`、`supabase/migrations/` 与实际数据库 schema 为准。
 
 ---
 
@@ -90,8 +90,8 @@ function validateComponent(comp: ConfigComponent): boolean {
 | `components`      | `ConfigComponent[]` | Yes  | Max 50 items                | 选中组件列表               |
 | `totalCost`       | `number`            | Yes  | >= 0                        | 总成本（USD）              |
 | `estimatedWeight` | `number`            | Yes  | > 0                         | 估算重量（kg）             |
-| `createdAt`       | `Timestamp`         | No   | Server timestamp            | 创建时间                   |
-| `updatedAt`       | `Timestamp`         | No   | Server timestamp            | 更新时间                   |
+| `createdAt`       | `Date`              | No   | `timestamptz`，服务端生成    | 创建时间（对应 `created_at`） |
+| `updatedAt`       | `Date`              | No   | `timestamptz`，服务端生成    | 更新时间（对应 `updated_at`） |
 
 _\* 创建时由服务器自动设置_
 
@@ -121,8 +121,8 @@ const configuration: Configuration = {
   ],
   totalCost: 8500,
   estimatedWeight: 6.8,
-  createdAt: Timestamp.fromDate(new Date('2026-05-01')),
-  updatedAt: Timestamp.fromDate(new Date('2026-05-01')),
+  createdAt: new Date('2026-05-01'),
+  updatedAt: new Date('2026-05-01'),
 };
 ```
 
@@ -157,13 +157,13 @@ estimatedWeight = baseWeights[bikeType] + componentWeightKg;
 
 ### 3. DatabaseComponent
 
-存储在 Firestore `components` collection 中的全局组件字典。
+存储在 Supabase `public.components` 表中的全局组件字典。
 
 **Schema**：
 
-| 属性       | 类型     | 必填 | 约束                        | 说明          |
-| ---------- | -------- | ---- | --------------------------- | ------------- |
-| `id`       | `string` | Yes  | Document ID                 | 文档 ID       |
+| 属性       | 类型     | 必填 | 约束                        | 说明                     |
+| ---------- | -------- | ---- | --------------------------- | ------------------------ |
+| `id`       | `string` | Yes  | UUID 主键                   | 组件 ID（数据库生成）    |
 | `category` | `string` | Yes  | Enum                        | 组件类别      |
 | `bikeType` | `string` | Yes  | `'Road' \| 'MTB' \| 'Fold'` | 关联车型      |
 | `name`     | `string` | Yes  | Max 200 chars               | 显示名称      |
@@ -195,7 +195,7 @@ const dbComponent: DatabaseComponent = {
 
 ## 默认数据集
 
-> ⚠️ 以下为 `app.constants.ts` 中定义的静态默认数据，与 Firestore `components` 集合中的种子数据可能存在差异。实际组件以 `getComponentsFromDB()` 返回的 Firestore 数据为准。
+> ⚠️ 以下为 `app.constants.ts` 中定义的静态默认数据，与 Supabase `public.components` 表中的种子数据可能存在差异。实际组件以 `getComponentsFromDB()` 返回的数据库数据为准。
 
 ### Road Bike 默认组件
 
@@ -266,8 +266,8 @@ export interface Configuration {
   components: ConfigComponent[];
   totalCost: number;
   estimatedWeight: number; // kg（含基础车架重量）
-  createdAt?: Timestamp;
-  updatedAt?: Timestamp;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 ```
 
@@ -275,46 +275,37 @@ export interface Configuration {
 
 ## ER 图
 
-> ⚠️ Firestore 为文档数据库（非关系型），以下 ER 图仅为概念性参考，展示数据实体之间的关系。Firestore 中无真正的外键约束。
+> 以下 ER 图展示 Supabase / PostgreSQL 中数据实体之间的关系。`configurations.user_id` 通过外键引用 `auth.users(id)` 并启用 RLS；组件明细以 `jsonb` 形式内嵌在 `configurations.components` 中，`components` 表为可复用的全局组件字典。
 
 ```mermaid
 erDiagram
-    CONFIGURATIONS ||--o{ COMPONENTS_IN_CONFIG : contains
-    USERS ||--o{ CONFIGURATIONS : owns
-    DATABASE_COMPONENTS ||--o{ COMPONENTS_IN_CONFIG : "referenced by"
+    AUTH_USERS ||--o{ CONFIGURATIONS : owns
 
-    USERS {
-        string uid PK "Firebase Auth UID"
-        string email "来自 Firebase Auth"
-        string displayName "可选"
-        string photoURL "可选"
+    AUTH_USERS {
+        uuid id PK "Supabase Auth 用户 ID（auth.uid()）"
+        string email "来自 auth.users"
     }
 
     CONFIGURATIONS {
-        string id PK "Firestore Document ID"
-        string userId FK "Firebase Auth UID"
-        string bikeType "Road | MTB | Fold"
+        uuid id PK "数据库生成（uuid_generate_v4）"
+        uuid user_id FK "引用 auth.users(id)，RLS 限定 auth.uid()"
+        string bike_type "Road | MTB | Fold"
         string name
-        number totalCost
-        number estimatedWeight
-        timestamp createdAt
-        timestamp updatedAt
+        jsonb components "内嵌组件明细快照"
+        numeric total_cost
+        numeric estimated_weight
+        timestamptz created_at
+        timestamptz updated_at
     }
 
-    DATABASE_COMPONENTS {
-        string id PK "Firestore Document ID (如 frame_road_sl8)"
+    COMPONENTS {
+        uuid id PK "数据库生成"
         string category "Frame | Drivetrain | Wheelset | ..."
-        string bikeType "Road | MTB | Fold"
+        string bike_type "Road | MTB | Fold"
         string name
-        number price
-        number weight
-        string specs
-    }
-
-    COMPONENTS_IN_CONFIG {
-        string configId FK "指向 CONFIGURATIONS"
-        string componentId "组件 ID"
-        string componentSnapshot "ConfigComponent 快照数据"
+        numeric price
+        numeric weight
+        jsonb specs "分类规格参数"
     }
 ```
 

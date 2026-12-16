@@ -1,7 +1,7 @@
 # 安装与部署指南
 
 > **路径**: `/docs/deployment/installation.md`
-> **版本**: v4.4.13
+> **版本**: v4.4.15
 > **更新日期**: 2026-11-25
 
 ## 概述
@@ -130,11 +130,11 @@ npm run dev
 
 3. 每个 Supabase 项目分别执行第三节的迁移脚本；不要在生产库直接试跑未经验证的 SQL。
 4. 在 Supabase **Auth → URL Configuration** 将各环境域名加入 Site URL / Redirect URLs。
-5. 推送到 `dev` 触发 Preview 部署；验收通过后合并 `main` 触发生产部署。若 CI 仍以 `develop` 为触发分支，需先同步（见 VERIFY-07）。
+5. 推送到 `dev` 触发 Preview 部署与 CI 门禁（push / PR 到 `main`、`dev` 均会触发）；验收通过后合并 `main` 触发生产部署。
 
 ### CI 门禁
 
-`.github/workflows/ci.yml` 当前在 push / PR 到 `main`、`develop` 时并行执行 `lint`、`test:coverage`、`build`，全部通过后才可合并。注意：仓库现已仅保留 `main` / `dev`，CI 触发分支 `develop` 的同步待验证（见 VERIFY-07）。详见 [CI/CD 流程](../development/ci-cd.md)。
+`.github/workflows/ci.yml` 当前在 push / PR 到 `main`、`dev` 时并行执行 `lint`、`test:coverage`、`build`，全部通过后才可合并，与仓库现存的 `main` / `dev` 分支一致。详见 [CI/CD 流程](../development/ci-cd.md)。
 
 > 目录与临时文件约定（`.tmp/`、固定构建路径）见 [AGENTS.md](../../AGENTS.md)。
 

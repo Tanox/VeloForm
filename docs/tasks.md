@@ -4,7 +4,7 @@
 > **最后更新**：2026-11-25
 > **本次更新时间戳**：2026-11-25T00:00:00+08:00（文档体系完善与优化建议登记）
 > **建档时间戳**：2026-11-11T13:55:32+08:00（归档 / 优先级与状态重排）
-> **当前版本**：v4.4.14
+> **当前版本**：v4.4.15
 > **说明**：本清单为项目唯一任务来源；已完成任务的交付明细统一归档至 [`tasks-done.md`](./tasks-done.md)。优化项详细方案见 [`optimization/improvements.md`](./optimization/improvements.md)。
 
 ## 优先级约定
@@ -80,7 +80,7 @@
 | OPT-04    | 架构 | 服务层与状态层解耦：`config-service` 改纯函数 + `Result`，UI 编排移到 hook                                                                                         | P1     | 计划             | 架构负责人（待指派） | 2026-12-09     | 服务层不 import store / toast；行为不变；见 [OPT-04](./optimization/improvements.md#opt-04-服务层与状态层解耦-p1)  |
 | OPT-08    | 代码 | 网络请求 10s 超时 + 幂等重试 + 失败重试按钮                                                                                                                        | P1     | 计划             | 前端负责人（待指派） | 2026-12-09     | 弱网保存成功率提升，可重试；见 [OPT-08](./optimization/improvements.md#opt-08-网络请求超时与重试-p1)               |
 | OPT-09    | 测试 | 数据层错误分支回归：0 行更新、403/42501、401、删除失败、同 id 冲突 + 一条 RLS 集成用例                                                                             | P1     | 计划             | 测试负责人（待指派） | 2026-12-09     | 数据层分支覆盖率 ≥85%；见 [OPT-09](./optimization/improvements.md#opt-09-数据层错误分支回归测试-p1)                |
-| DOC-02    | 文档 | 清理 `docs/api/data-models.md` 残留的 Firestore / Firebase UID 字段描述（约 124–125、160、198、278–318 行），统一为 Supabase 语义                                  | P2     | 待办             | 文档负责人（待指派） | 2026-12-16     | 全文无当前时态的 Firestore 表述；历史段落带时效标注                                                                |
+| DOC-02    | 文档 | 清理 `docs/api/data-models.md` 残留的 Firestore / Firebase UID 字段描述（约 124–125、160、198、278–318 行），统一为 Supabase 语义                                  | P2     | 已完成           | 文档负责人（待指派） | 2026-12-16     | `data-models.md` 全文 Firestore/Firebase/Timestamp 表述清零，统一为 Supabase/PostgreSQL/auth.users 语义（2026-12-16 复核） |
 | DOC-03    | 文档 | 将本轮新增 6 份文档（installation / feature-modules / supabase-api / user-guide / faq-troubleshooting / improvements）纳入 `docs/README.md` 索引并校验全部相对链接 | P2     | 已完成           | 文档负责人（待指派） | 2026-12-02     | 已核验：索引覆盖 6 份新文档；43 个 .md 文件链接扫描 0 断链（唯一命中为 ci-cd.md 模板字符串误报）                   |
 | VERIFY-03 | 验证 | 记录构建体积与 LCP 基线（`npm run build:tmp` 产物体积 + Lighthouse），作为 OPT-01/02/03 的前后对比                                                                 | P2     | 待验证           | 前端负责人（待指派） | 2026-12-16     | 基线数据写入 `docs/performance/optimization.md`                                                                    |
 | VERIFY-04 | 验证 | `prefers-reduced-motion` 与键盘走查（Tab / Enter / Esc）覆盖配置器、弹窗、移动端菜单                                                                               | P2     | 待验证           | UX 负责人（待指派）  | 2026-12-16     | 走查清单 0 阻断问题                                                                                                |
@@ -97,7 +97,7 @@
 | V-03      | 性能 | Lighthouse CI 基准接入                                                                                                                                             | P3     | 已评估（不实施） | DevOps（待指派）     | 依赖 VERIFY-03 | 需 Chrome runner / LHCI 服务                                                                                       |
 | VERIFY-05 | 验证 | OpenAPI 文档与运行时 Supabase 项目实际 schema 一致性复核（字段名 / 类型 / RLS）                                                                                    | P3     | 待验证           | 后端负责人（待指派） | 2027-01-25     | 文档 schema 与迁移定义逐字段一致                                                                                   |
 | VERIFY-06 | 管理 | 为本表所有角色占位指派具体责任人，并同步到迭代计划                                                                                                                 | P1     | 待办             | 项目负责人（待指派） | 2026-12-02     | 表中无「待指派」字样                                                                                               |
-| VERIFY-07 | 验证 | CI 触发分支 `develop` 与仓库现存的 `dev` 分支不一致：确认改为 `dev` 或重建 `develop`，并同步 vercel / 文档                                                         | P1     | 待验证           | DevOps（待指派）     | 2026-12-02     | `.github/workflows/ci.yml` 触发分支与现存分支一致；`installation.md` 中相应说明同步更新                            |
+| VERIFY-07 | 验证 | CI 触发分支 `develop` 与仓库现存的 `dev` 分支不一致：确认改为 `dev` 或重建 `develop`，并同步 vercel / 文档                                                         | P1     | 已完成           | DevOps（待指派）     | 2026-12-16     | `ci.yml` / `ci-cd.md` 触发分支改为 `[main, dev]`；`installation.md` 去 VERIFY-07 标注；`vercel.json` 无分支配置（2026-12-16 修复） |
 
 ### 本轮已完成的文档工作（供追溯，明细归档至 `tasks-done.md`）
 

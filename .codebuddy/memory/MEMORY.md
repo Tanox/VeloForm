@@ -1,7 +1,7 @@
 # Veloform 项目记忆
 
 > 项目：Veloform（Next.js 14.2 + React 18 + TypeScript + Tailwind + Supabase + Zustand）
-> 当前版本：v4.4.14（main，2026-11-25）
+> 当前版本：v4.4.15（main，2026-11-25）
 > 维护规则：写文档 / 提交前重查 `git status` + `git log` + `package.json` 版本（见 [conventions.md](./conventions.md)）
 
 ## 文件结构（按主题检索）
@@ -51,7 +51,7 @@
 
 ---
 
-## 当前事实（截至 v4.4.14）
+## 当前事实（截至 v4.4.15）
 
 - `[事实]` 字体走系统字体栈（`--font-display` / `--font-sans`），不依赖 `next/font/google`，离线 / CI 构建稳健。
 - `[事实]` `postcss.config.mjs` 只启用 autoprefixer，恢复 Tailwind 插件会触发 `@layer` 无匹配指令错误。

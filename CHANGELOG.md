@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 | 版本   | 新增                                                         | 修改                                              | 修复                                               |
 | :----- | :----------------------------------------------------------- | :------------------------------------------------ | :------------------------------------------------- |
+| 4.4.15 | —                                                            | 数据模型文档统一为 Supabase 语义                  | CI 触发分支 `develop` → `dev`；Firestore 残留清理   |
 | 4.4.14 | README 操作步骤与 FAQ 速查；记忆架构 / 限制 / 待办；变更速查 | 版本全链路同步；文档交叉引用对齐                  | 记忆版本漂移（v4.4.12 → v4.4.14）；README 更新日期 |
 | 4.4.13 | 六大文档模块；12 条标准化优化建议                            | 环境配置重写；SPEC 概述与选型理由完善             | OpenAPI 参数规范；部署文档分支名                   |
 | 4.4.12 | i18n 规范；记忆四层结构                                      | 术语 / 格式统一；规范索引与断链修复               | 过时技术栈、Firebase 残留、失效链接                |
@@ -19,6 +20,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | 4.4.9  | 认证入口；分享链接消费端                                     | 云端同步改为按 `updatedAt` 合并；推荐配置派生总价 | 保存校验误拒、SQL 迁移精度、图片组件构建阻断       |
 
 ---
+
+## [4.4.15] - 2026-12-16
+
+### 修复
+
+- **VERIFY-07**：CI 触发分支由 `develop` 修正为现存的 `dev`（`ci.yml` push / PR 两处、`ci-cd.md` 示例一处），与仓库实际 `main` / `dev` 分支一致；`installation.md` 去掉 VERIFY-07 待验证标注并按 `dev` 口径说明。`vercel.json` 经核实无分支配置，无需改动。
+- **DOC-02**：`docs/api/data-models.md` 清理全部 Firestore / Firebase / Timestamp 表述，统一为 Supabase / PostgreSQL / `auth.users` 语义（含 ER 图、字段类型、示例），`tasks.md` 对应任务标记已完成。
+
+### 修改
+
+- 版本展示位统一 bump 至 v4.4.15（`package.json` / lock / README / README_EN / SPEC / 规范文档 / tasks / prototype / `APP_INFO` / CHANGELOG），本轮改动文件头注释同步。
 
 ## [4.4.14] - 2026-11-25
 
