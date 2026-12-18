@@ -22,17 +22,17 @@ export function middleware(request: NextRequest) {
   const cspPolicy = [
     "default-src 'self'",
     // 脚本策略：'self' 允许 /_next/static 外部脚本；'unsafe-inline' 允许 Next RSC 水合内联脚本
-    "script-src 'self' 'unsafe-inline'",
+    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com",
     // 样式策略：
     // - 保留 'unsafe-inline'：Next.js styled-jsx 和 Tailwind CSS 必需
     // - 限制外部字体域名
     "style-src 'self' 'unsafe-inline' https://api.fontshare.com https://cdn.fontshare.com",
     // Supabase API 连接：明确限制域名
-    "connect-src 'self' https://*.supabase.co https://*.supabase.io",
+    "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.supabase.co https://*.supabase.io",
     // Frame 策略：仅允许 Supabase Auth
     "frame-src 'self' https://*.supabase.co",
     // 图片策略：与 next.config.mjs 的 remotePatterns 白名单保持一致，避免 https: 通配
-    "img-src 'self' data: blob: https://*.supabase.co https://images.unsplash.com https://trae-api-cn.mchost.guru",
+    "img-src 'self' data: blob: https://*.google-analytics.com https://*.supabase.co https://images.unsplash.com https://trae-api-cn.mchost.guru",
     // 字体策略：明确域名白名单
     "font-src 'self' data: https://api.fontshare.com https://cdn.fontshare.com",
     // Manifest：允许加载站点 manifest（PWA 已移除，保留以兼容静态 manifest.json）

@@ -8,6 +8,7 @@ import { SyncProvider } from '@/components/layout/SyncProvider';
 import { ClientErrorBoundary } from '@/components/layout/ClientErrorBoundary';
 import { DelightLayer } from '@/components/delight/DelightLayer';
 import { logger } from '@/lib/logger';
+import GoogleAnalytics from '@/components/google-analytics';
 
 // 字体通过 globals.css 中的 --font-display / --font-sans CSS 变量定义（含系统字体栈 fallback）。
 // 不再使用 next/font/google，避免构建时强依赖外部网络下载字体（离线/CI 环境更稳健）。
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="min-h-screen bg-background font-sans antialiased">
+        <GoogleAnalytics />
         <Providers>
           <TooltipProvider>
             <ClientErrorBoundary>
