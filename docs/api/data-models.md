@@ -1,414 +1,246 @@
 # 数据模型规范
 
-> **路径**: `/docs/api/data-models.md`  
-> **版本**: v4.4.15
-> **更新日期**: 2026-11-22
+> **路径**: `/docs/api/data-models.md`
+> **版本**: v4.4.16
+> **更新日期**: 2026-12-30
 
 ## 概述
 
-本文档定义 Veloform 项目中所有核心数据实体的结构、约束和关系，包括 ConfigComponent、Configuration 和 DatabaseComponent 等实体。
-
-> **时效性与适用范围**：实体定义以当前 Supabase / PostgreSQL 实现为准，字段命名与数据库 schema 一致（应用层 camelCase ↔ 数据库 snake_case 由 service 层映射）。实施时以 `src/types/`、`supabase/migrations/` 与实际数据库 schema 为准。
+本文档定义 Veloform 的数据实体、字段约束、数据库 schema 与三车型默认配置。应用层类型定义以 `src/types/index.ts` 为准，云端 schema 以 `supabase/migrations/` 下的幂等迁移脚本为准；应用层 camelCase 与数据库 snake_case 的映射由 `src/lib/supabase-service.ts`（`rowToConfiguration` / `configurationToRow`）完成。
 
 ---
 
-## 核心实体
+## 一、应用层类型（`src/types/index.ts`）
 
-### 1. ConfigComponent
-
-表示自行车配置中的单个组件。
-
-**Schema**：
-
-| 属性       | 类型       | 必填 | 约束                        | 说明                                |
-| ---------- | ---------- | ---- | --------------------------- | ----------------------------------- |
-| `id`       | `string`   | Yes  | Unique, kebab-case          | 唯一标识符（如 `'frame_road_sl8'`） |
-| `category` | `string`   | Yes  | Enum                        | 组件类别                            |
-| `name`     | `string`   | Yes  | Max 200 chars               | 显示名称                            |
-| `price`    | `number`   | Yes  | >= 0                        | 价格（USD）                         |
-| `weight`   | `number`   | Yes  | > 0                         | 重量（grams）                       |
-| `bikeType` | `BikeType` | No   | `'Road' \| 'MTB' \| 'Fold'` | 关联车型                            |
-| `specs`    | `string`   | No   | Max 500 chars               | 规格描述                            |
-
-**Category 枚举值**：
-
-- `Frame` - 车架
-- `Drivetrain` - 传动系统
-- `Wheelset` - 轮组
-- `Suspension` - 悬挂（仅 MTB）
-- `Cockpit` - 操控组件（车把、把立等）
-- `Tires` - 轮胎
-
-**示例**：
+### 1. BikeType 与 ComponentCategory
 
 ```typescript
-const component: ConfigComponent = {
-  id: 'drivetrain_road_duraace',
-  category: 'Drivetrain',
-  name: 'Shimano Dura-Ace Di2 R9200',
-  price: 2800,
-  weight: 1520,
-  bikeType: 'Road',
-  specs: '12-speed electronic, 2x12 configuration',
-};
-```
-
-**验证规则**：
-
-```typescript
-function validateComponent(comp: ConfigComponent): boolean {
-  return (
-    typeof comp.id === 'string' &&
-    comp.id.length > 0 &&
-    /^[a-z0-9_-]+$/.test(comp.id) &&
-    typeof comp.category === 'string' &&
-    VALID_CATEGORIES.includes(comp.category) &&
-    typeof comp.name === 'string' &&
-    comp.name.length <= 200 &&
-    typeof comp.price === 'number' &&
-    comp.price >= 0 &&
-    typeof comp.weight === 'number' &&
-    comp.weight > 0
-  );
-}
-```
-
----
-
-### 2. Configuration
-
-表示用户保存的自行车构建配置。
-
-**Schema**：
-
-| 属性              | 类型                | 必填 | 约束                        | 说明                       |
-| ----------------- | ------------------- | ---- | --------------------------- | -------------------------- |
-| `id`              | `string`            | No   | UUID v4                     | Supabase `configurations.id`（数据库生成） |
-| `userId`          | `string`            | Yes* | `auth.users` UUID           | 所有者 ID，对应 `auth.uid()`（会话提供） |
-| `bikeType`        | `string`            | Yes  | `'Road' \| 'MTB' \| 'Fold'` | 车型类别                   |
-| `name`            | `string`            | Yes  | Max 200 chars               | 构建名称                   |
-| `components`      | `ConfigComponent[]` | Yes  | Max 50 items                | 选中组件列表               |
-| `totalCost`       | `number`            | Yes  | >= 0                        | 总成本（USD）              |
-| `estimatedWeight` | `number`            | Yes  | > 0                         | 估算重量（kg）             |
-| `createdAt`       | `Date`              | No   | `timestamptz`，服务端生成    | 创建时间（对应 `created_at`） |
-| `updatedAt`       | `Date`              | No   | `timestamptz`，服务端生成    | 更新时间（对应 `updated_at`） |
-
-_\* 创建时由服务器自动设置_
-
-**示例**：
-
-```typescript
-const configuration: Configuration = {
-  id: 'cfg_abc123',
-  userId: 'user_xyz789',
-  bikeType: 'Road',
-  name: 'S-Works Tarmac SL8 Build',
-  components: [
-    {
-      id: 'frame_road_sl8',
-      category: 'Frame',
-      name: 'S-Works Tarmac SL8 Frame',
-      price: 3500,
-      weight: 795,
-    },
-    {
-      id: 'drivetrain_road_duraace',
-      category: 'Drivetrain',
-      name: 'Shimano Dura-Ace Di2 R9200',
-      price: 2800,
-      weight: 1520,
-    },
-  ],
-  totalCost: 8500,
-  estimatedWeight: 6.8,
-  createdAt: new Date('2026-05-01'),
-  updatedAt: new Date('2026-05-01'),
-};
-```
-
-**计算逻辑**：
-
-```typescript
-// Total cost calculation
-totalCost = components.reduce((sum, c) => sum + c.price, 0);
-
-// Estimated weight calculation (includes base frame weight)
-const baseWeights: Record<string, number> = {
-  Road: 0.9, // 900g base frame
-  MTB: 1.8, // 1800g base frame
-  Fold: 2.0, // 2000g base frame
-};
-
-const componentWeightKg = components.reduce((sum, c) => sum + c.weight / 1000, 0);
-
-estimatedWeight = baseWeights[bikeType] + componentWeightKg;
-```
-
-**不变量**：
-
-1. `userId` 创建后不可修改
-2. `createdAt` 创建后不可修改
-3. `updatedAt` 每次更新时必须刷新为服务器时间
-4. `components` 数组长度不超过 50
-5. `totalCost` 必须等于所有组件价格之和
-6. `estimatedWeight` 必须包含基础车架重量
-
----
-
-### 3. DatabaseComponent
-
-存储在 Supabase `public.components` 表中的全局组件字典。
-
-**Schema**：
-
-| 属性       | 类型     | 必填 | 约束                        | 说明                     |
-| ---------- | -------- | ---- | --------------------------- | ------------------------ |
-| `id`       | `string` | Yes  | UUID 主键                   | 组件 ID（数据库生成）    |
-| `category` | `string` | Yes  | Enum                        | 组件类别      |
-| `bikeType` | `string` | Yes  | `'Road' \| 'MTB' \| 'Fold'` | 关联车型      |
-| `name`     | `string` | Yes  | Max 200 chars               | 显示名称      |
-| `price`    | `number` | Yes  | >= 0                        | 价格（USD）   |
-| `weight`   | `number` | Yes  | > 0                         | 重量（grams） |
-| `specs`    | `string` | Yes  | Max 500 chars               | 规格字符串    |
-
-**与 ConfigComponent 的区别**：
-
-- `DatabaseComponent` 包含 `specs` 字段
-- `DatabaseComponent` 始终有 `bikeType`
-- `ConfigComponent` 是用户配置中的快照，可能来自 DB 或自定义
-
-**示例**：
-
-```typescript
-const dbComponent: DatabaseComponent = {
-  id: 'frame_road_sl8',
-  category: 'Frame',
-  bikeType: 'Road',
-  name: 'S-Works Tarmac SL8 Frame',
-  price: 3500,
-  weight: 795,
-  specs: 'Carbon Fact 12r, OSBB, 12x142mm Thru-Axle',
-};
-```
-
----
-
-## 默认数据集
-
-> ⚠️ 以下为 `app.constants.ts` 中定义的静态默认数据，与 Supabase `public.components` 表中的种子数据可能存在差异。实际组件以 `getComponentsFromDB()` 返回的数据库数据为准。
-
-### Road Bike 默认组件
-
-| ID  | Category   | Name                       | Price | Weight |
-| --- | ---------- | -------------------------- | ----- | ------ |
-| `1` | Drivetrain | Shimano Dura-Ace Di2 R9200 | $4200 | 2430g  |
-| `2` | Wheelset   | Roval Rapide CLX II        | $2800 | 1520g  |
-| `3` | Cockpit    | Roval Rapide Cockpit       | $600  | 310g   |
-| `4` | Tires      | Turbo Cotton 28mm          | $180  | 480g   |
-
-**Base Frame Weight**: 900g
-
----
-
-### MTB 默认组件
-
-| ID  | Category   | Name                 | Price | Weight |
-| --- | ---------- | -------------------- | ----- | ------ |
-| `5` | Drivetrain | SRAM XX1 Eagle AXS   | $2500 | 1515g  |
-| `6` | Suspension | Fox 34 Float Factory | $1050 | 1738g  |
-| `7` | Wheelset   | Reserve 30\|SL       | $1800 | 1650g  |
-| `8` | Tires      | Maxxis Rekon 2.4     | $160  | 1600g  |
-
-**Base Frame Weight**: 1800g
-
----
-
-### Fold 默认组件
-
-| ID   | Category   | Name                | Price | Weight |
-| ---- | ---------- | ------------------- | ----- | ------ |
-| `9`  | Drivetrain | Brompton 6-Speed    | $400  | 1200g  |
-| `10` | Frame      | Titanium Main Frame | $2100 | 1800g  |
-| `11` | Wheelset   | Brompton Superlight | $800  | 1100g  |
-
-**Base Frame Weight**: 2000g
-
----
-
-## 类型定义
-
-### TypeScript Interfaces
-
-```typescript
-// src/app/types.ts
-
 export type BikeType = 'Road' | 'MTB' | 'Fold';
 
-export interface ConfigComponent {
+export type ComponentCategory =
+  | 'Frame'
+  | 'Drivetrain'
+  | 'Wheelset'
+  | 'Suspension'
+  | 'Cockpit'
+  | 'Tires';
+```
+
+- `Suspension` 仅用于 MTB 车型。
+- 组件分类对应的规格类型：`FrameSpecs` / `DrivetrainSpecs` / `WheelsetSpecs` / `SuspensionSpecs` / `CockpitSpecs` / `TireSpecs`。
+
+### 2. ConfigComponent
+
+```typescript
+interface ConfigComponentBase {
   id: string;
-  category: string; // 'Frame' | 'Drivetrain' | 'Wheelset' | 'Suspension' | 'Cockpit' | 'Tires'
   name: string;
-  price: number; // USD
-  weight: number; // grams
-  bikeType?: BikeType; // 仅在 DB 组件中使用
+  price: number;      // 模拟成本（USD）
+  weight: number;     // 克（grams）
+  bikeType: BikeType;
+  brand?: string;
+  model?: string;
+  description?: string;
+  rating?: number;       // 0–5
+  reviewCount?: number;
+  imageUrl?: string;
 }
 
-export interface DatabaseComponent extends ConfigComponent {
-  bikeType: BikeType; // DB 中必填
-  specs: string; // 规格描述字符串
-}
+export type ConfigComponent<T extends ComponentCategory = ComponentCategory> =
+  ConfigComponentBase & {
+    category: T;
+    specs?: ComponentSpecsMap[T];
+  };
+```
 
+| 字段          | 类型       | 必填 | 说明                                             |
+| :------------ | :--------- | :--- | :----------------------------------------------- |
+| `id`          | `string`   | 是   | 组件标识（如 `road-drivetrain-1`、`d1`）         |
+| `name`        | `string`   | 是   | 显示名称                                         |
+| `price`       | `number`   | 是   | 模拟价格，允许小数，非负                         |
+| `weight`      | `number`   | 是   | 重量（克），允许小数，非负                       |
+| `bikeType`    | `BikeType` | 是   | 关联车型                                         |
+| `category`    | `ComponentCategory` | 是 | 组件分类                                   |
+| `brand` / `model` / `description` | `string` | 否 | 品牌、型号、说明                           |
+| `rating` / `reviewCount` | `number` | 否 | 评分与评价数                                   |
+| `imageUrl`    | `string`   | 否   | 图片地址（站内相对路径或白名单远程域名）         |
+| `specs`       | `ComponentSpecsMap[category]` | 否 | 按分类约束的规格对象            |
+
+### 3. Configuration
+
+```typescript
 export interface Configuration {
-  id?: string;
+  id: string;          // 云端 uuid，或本地草稿 `local_<timestamp>` / Documented 草稿 id
   userId?: string;
   bikeType: BikeType;
   name: string;
   components: ConfigComponent[];
   totalCost: number;
-  estimatedWeight: number; // kg（含基础车架重量）
+  estimatedWeight: number; // kg（含基础重量）
   createdAt?: Date;
   updatedAt?: Date;
+  description?: string;
+  tags?: string[];
 }
 ```
 
+**派生公式**（唯一口径：`src/lib/config-totals.ts`）：
+
+```typescript
+// 过滤非有限值，负值钳制为 0
+totalCost = Σ Math.max(0, comp.price);
+componentWeight = Σ Math.max(0, comp.weight); // grams
+estimatedWeight = (APP_CONSTANTS.BASE_WEIGHTS[bikeType] + componentWeight) / 1000;
+```
+
+基础重量 `BASE_WEIGHTS`：`Road = 900g`、`MTB = 1800g`、`Fold = 2000g`。
+
+**保存校验**（`src/lib/config-service.ts`）：保存前使用 `ShareableConfigSchema` 校验 `bikeType` / `name`（1–200 字符）/ `components`（≤50 项）及每项结构（见 [分享链接 schema](../architecture/data-flow.md#6-分享链接生成与还原)）。
+
 ---
 
-## ER 图
+## 二、Supabase / PostgreSQL schema
 
-> 以下 ER 图展示 Supabase / PostgreSQL 中数据实体之间的关系。`configurations.user_id` 通过外键引用 `auth.users(id)` 并启用 RLS；组件明细以 `jsonb` 形式内嵌在 `configurations.components` 中，`components` 表为可复用的全局组件字典。
+迁移按文件名顺序执行，均支持重复运行：
+
+| 顺序 | 文件                                                                       | 作用                                                     |
+| :--- | :------------------------------------------------------------------------- | :------------------------------------------------------- |
+| 1    | `supabase/migrations/20260619000000_initial_schema.sql`                    | 建表、索引、`updated_at` 触发器、RLS 策略                |
+| 2    | `supabase/migrations/20260718000000_harden_rls_select_policy.sql`          | SELECT 策略收紧为仅所有者                                |
+| 3    | `supabase/migrations/20261110000000_numeric_precision_and_constraints.sql` | `total_cost` / `estimated_weight` 改 numeric、非负约束、策略限定 `authenticated` |
+
+### 1. `public.configurations`（用户配置）
+
+| 列                 | 类型            | 约束 / 默认值                                                         | 应用层字段        |
+| :----------------- | :-------------- | :-------------------------------------------------------------------- | :---------------- |
+| `id`               | `uuid`          | PK，`DEFAULT uuid_generate_v4()`                                      | `id`              |
+| `user_id`          | `uuid`          | `REFERENCES auth.users(id) ON DELETE CASCADE`（可空）                 | `userId`          |
+| `bike_type`        | `text`          | `NOT NULL`，`CHECK (bike_type IN ('Road','MTB','Fold'))`              | `bikeType`        |
+| `name`             | `text`          | `NOT NULL`，`CHECK (char_length(name) <= 200)`                        | `name`            |
+| `components`       | `jsonb`         | `NOT NULL DEFAULT '[]'::jsonb`，内嵌组件快照                          | `components`      |
+| `total_cost`       | `numeric(12,2)` | `NOT NULL DEFAULT 0`，`CHECK (total_cost >= 0)`                       | `totalCost`       |
+| `estimated_weight` | `numeric(10,2)` | `NOT NULL DEFAULT 0`，`CHECK (estimated_weight >= 0)`                 | `estimatedWeight` |
+| `description`      | `text`          | 可空                                                                  | `description`     |
+| `tags`             | `text[]`        | `DEFAULT '{}'`                                                        | `tags`            |
+| `created_at`       | `timestamptz`   | `NOT NULL DEFAULT now()`                                              | `createdAt`       |
+| `updated_at`       | `timestamptz`   | `NOT NULL DEFAULT now()`，由 `set_configurations_updated_at` 触发器刷新 | `updatedAt`     |
+
+索引：`idx_configurations_user_id`、`idx_configurations_bike_type`、`idx_configurations_updated_at (updated_at DESC)`。
+
+**RLS（仅 `authenticated`）**：SELECT / UPDATE / DELETE `USING (auth.uid() = user_id)`；INSERT `WITH CHECK (auth.uid() IS NOT NULL AND auth.uid() = user_id)`。游客（anon）无权读写。
+
+### 2. `public.components`（预留组件目录表）
+
+| 列           | 类型        | 约束 / 默认值                     |
+| :----------- | :---------- | :-------------------------------- |
+| `id`         | `text`      | PK                                |
+| `category`   | `text`      | `NOT NULL`                        |
+| `bike_type`  | `text`      | `NOT NULL`                        |
+| `name`       | `text`      | `NOT NULL`                        |
+| `brand` / `model` / `description` / `image_url` | `text` | 可空           |
+| `price`      | `integer`   | `NOT NULL DEFAULT 0`              |
+| `weight`     | `integer`   | `NOT NULL DEFAULT 0`              |
+| `specs`      | `jsonb`     | `DEFAULT '{}'::jsonb`             |
+| `created_at` / `updated_at` | `timestamptz` | `NOT NULL DEFAULT now()` |
+
+索引：`idx_components_category`、`idx_components_bike_type`。RLS：仅 SELECT 公开只读（`USING (true)`），无公开写入策略。
+
+> 当前应用版本的组件数据来自 `src/lib/constants/defaults.ts` 与 `src/lib/data/` 静态模块，尚未读写 `components` 表；该表为后续云端组件目录预留。
+
+### 3. ER 关系
 
 ```mermaid
 erDiagram
     AUTH_USERS ||--o{ CONFIGURATIONS : owns
 
     AUTH_USERS {
-        uuid id PK "Supabase Auth 用户 ID（auth.uid()）"
-        string email "来自 auth.users"
+        uuid id PK "auth.uid()"
+        string email "auth.users.email"
     }
 
     CONFIGURATIONS {
-        uuid id PK "数据库生成（uuid_generate_v4）"
-        uuid user_id FK "引用 auth.users(id)，RLS 限定 auth.uid()"
-        string bike_type "Road | MTB | Fold"
-        string name
-        jsonb components "内嵌组件明细快照"
-        numeric total_cost
-        numeric estimated_weight
+        uuid id PK "uuid_generate_v4()"
+        uuid user_id FK "auth.users(id), RLS auth.uid() = user_id"
+        text bike_type "Road | MTB | Fold"
+        text name "<= 200 chars"
+        jsonb components "组件快照数组"
+        numeric total_cost "numeric(12,2) >= 0"
+        numeric estimated_weight "numeric(10,2) >= 0"
+        text description
+        text_array tags
         timestamptz created_at
         timestamptz updated_at
     }
 
     COMPONENTS {
-        uuid id PK "数据库生成"
-        string category "Frame | Drivetrain | Wheelset | ..."
-        string bike_type "Road | MTB | Fold"
-        string name
-        numeric price
-        numeric weight
-        jsonb specs "分类规格参数"
+        text id PK
+        text category
+        text bike_type
+        text name
+        integer price
+        integer weight
+        jsonb specs
     }
 ```
+
+`components` 表与 `configurations` 无外键关系，属于独立的公开只读字典。
+
+---
+
+## 三、默认配置数据（`src/lib/constants/defaults.ts`）
+
+### Road 默认组件（基础重量 900g）
+
+| ID                 | Category   | Name                                      | Price | Weight |
+| ------------------ | ---------- | ----------------------------------------- | ----: | -----: |
+| `road-drivetrain-1` | Drivetrain | Shimano Dura-Ace Di2 R9200               | $4200 |  2430g |
+| `road-wheelset-1`   | Wheelset   | Roval Rapide CLX II                      | $2800 |  1520g |
+| `road-cockpit-1`    | Cockpit    | Roval Rapide Cockpit                     |  $600 |   310g |
+| `road-tires-1`      | Tires      | Specialized S-Works Turbo 2Bliss Ready 28c |  $180 |   480g |
+
+### MTB 默认组件（基础重量 1800g）
+
+| ID               | Category   | Name                           | Price | Weight |
+| ---------------- | ---------- | ------------------------------ | ----: | -----: |
+| `mtb-drivetrain-1` | Drivetrain | Shimano XTR Di2 M9100        | $3800 |  1920g |
+| `mtb-suspension-1` | Suspension | Fox 34 Float Factory GRIP2   | $1050 |  1738g |
+| `mtb-wheelset-1`   | Wheelset   | Roval Traverse SL II 29      | $1500 |  1720g |
+| `mtb-tires-1`      | Tires      | Maxxis Minion DHR II 3C MaxxTerra |  $140 |   790g |
+
+### Fold 默认组件（基础重量 2000g）
+
+| ID                | Category   | Name                                    | Price | Weight |
+| ----------------- | ---------- | --------------------------------------- | ----: | -----: |
+| `fold-frame-1`     | Frame      | Brompton Superlight Main Frame          | $1400 |  1800g |
+| `fold-drivetrain-1` | Drivetrain | Shimano Alfine Di2 SG-S7051-11         | $1200 |  1765g |
+| `fold-wheelset-1`  | Wheelset   | Brompton Superlight Wheelset            |  $450 |  1240g |
+| `fold-cockpit-1`   | Cockpit    | Brompton M-Type Handlebar               |  $120 |   310g |
+| `fold-tires-1`     | Tires      | Schwalbe Marathon Racer 16x1-1/3        |   $65 |   370g |
+
+> 修改默认数据须同步更新本表与 `src/lib/constants.test.ts` 相关断言。
 
 ---
 
 ## 数据验证规则
 
-### 客户端验证
-
-```typescript
-export function validateConfiguration(config: Partial<Configuration>): {
-  valid: boolean;
-  errors: string[];
-} {
-  const errors: string[] = [];
-
-  // Bike type validation
-  if (!config.bikeType || !['Road', 'MTB', 'Fold'].includes(config.bikeType)) {
-    errors.push('Invalid bike type');
-  }
-
-  // Name validation
-  if (!config.name || config.name.length === 0) {
-    errors.push('Name is required');
-  } else if (config.name.length > 200) {
-    errors.push('Name must be less than 200 characters');
-  }
-
-  // Components validation
-  if (!config.components || config.components.length === 0) {
-    errors.push('At least one component is required');
-  } else if (config.components.length > 50) {
-    errors.push('Maximum 50 components allowed');
-  }
-
-  // Cost validation
-  if (typeof config.totalCost !== 'number' || config.totalCost < 0) {
-    errors.push('Total cost must be a non-negative number');
-  }
-
-  // Weight validation
-  if (typeof config.estimatedWeight !== 'number' || config.estimatedWeight <= 0) {
-    errors.push('Estimated weight must be a positive number');
-  }
-
-  return {
-    valid: errors.length === 0,
-    errors,
-  };
-}
-```
-
-### 服务器端验证（Supabase RLS）
-
-数据验证通过 Supabase Row Level Security (RLS) 策略实现，详见 `supabase/migrations/` 中的迁移文件。
-
----
-
-## 数据迁移策略
-
-### Schema 版本控制
-
-在 Configuration 中添加可选的 `schemaVersion` 字段：
-
-```typescript
-interface Configuration {
-  // ... existing fields
-  schemaVersion?: number; // Default: 1
-}
-```
-
-### 迁移函数
-
-```typescript
-function migrateConfiguration(
-  config: Configuration,
-  fromVersion: number,
-  toVersion: number
-): Configuration {
-  let migrated = { ...config };
-
-  if (fromVersion === 1 && toVersion >= 2) {
-    // Example: Add new field with default value
-    migrated = {
-      ...migrated,
-      schemaVersion: 2,
-      notes: migrated.notes || '',
-    };
-  }
-
-  return migrated;
-}
-```
+| 层级         | 实现位置                                   | 规则                                                                 |
+| :----------- | :----------------------------------------- | :------------------------------------------------------------------- |
+| 保存前校验   | `config-service.ts` + `shareable-config.ts` | `ShareableConfigSchema`：车型枚举、名称 1–200、组件 0–50 项及字段范围 |
+| 分享链接解析 | `shareable-config.ts`                      | 长度 ≤10000 → base64 解码 → JSON → zod 校验；拒绝危险图片协议       |
+| 认证输入     | `auth-validators.ts`                       | 邮箱格式、密码最小长度                                               |
+| 价格 / 重量  | `config-totals.ts`                         | 过滤 `NaN` / `Infinity`，负值按 0 计                                 |
+| 数据库约束   | `supabase/migrations/`                     | NOT NULL / CHECK / 外键 / 触发器 / RLS                               |
 
 ---
 
 ## 相关文档
 
+- [API 接口文档](./supabase-api.md)
 - [架构概览](../architecture/overview.md)
-- [开发规范](../development/coding-standards.md)
+- [功能模块说明](../product/feature-modules.md)
 
 ---
 
-**文档路径**: `/docs/api/data-models.md`  
-**最后更新**: 2026-05-05  
-**版本**: v4.4.7
+**文档路径**: `/docs/api/data-models.md`
+**最后更新**: 2026-12-30
+**版本**: v4.4.16

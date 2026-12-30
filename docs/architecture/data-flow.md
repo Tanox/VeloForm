@@ -1,767 +1,196 @@
-# 数据流设计
+# 数据流
 
-> **路径**: `/docs/architecture/data-flow.md`  
-> **版本**: v4.4.7  
-> **更新日期**: 2026-06-01
+> **路径**: `/docs/architecture/data-flow.md`
+> **版本**: v4.4.16
+> **更新日期**: 2026-12-30
 
-## 概述
+本文档描述 Veloform 运行时的关键数据流：初始化、编辑与计算、保存、登录合并、配置库操作、分享链接、版本历史、主题与国际化、快捷键。所有代码均为客户端逻辑，无自建 API 路由；云端访问经 `@supabase/supabase-js` 直连 Supabase。
 
-本文档描述 Veloform 项目的数据流设计、状态管理模式和组件间通信规范。Veloform 采用基于 Zustand 的单向数据流架构，使用 **useConfigStore** 实现中心化状态管理，确保状态变更的可预测性和可追踪性。
-
----
-
-## 状态管理架构
-
-Veloform 采用基于 Zustand 的单向数据流架构，通过自定义 Hook (`useConfigStore`) 实现中心化状态管理。所有状态变更通过 Actions 触发，计算值通过 selector 函数派生，确保数据流的清晰性和可维护性。
-
----
-
-## 核心状态流
-
-### ConfigStore 状态定义
-
-```typescript
-// src/lib/store.ts
-import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
-
-interface ConfigState {
-  activeType: BikeType; // 当前选中车型
-  components: ConfigComponent[]; // 当前配置组件列表
-  configId: string | null; // 当前配置 ID（已保存时）
-  manualConfigName: string | null; // 用户自定义配置名称
-  allDbComponents: ConfigComponent[]; // 数据库组件缓存
-  showLibrary: boolean; // 是否显示配置库模态框
-  myConfigs: Configuration[]; // 用户保存的配置列表
-  isLoggedIn: boolean; // 用户登录状态
-  isSaving: boolean; // 保存操作进行中
-  showComponentSelector: boolean; // 是否显示组件选择器
-  editingComponentId: string; // 当前编辑的组件 ID
-}
-
-interface ConfigActions {
-  setActiveType: (type: BikeType) => void;
-  setComponents: (components: ConfigComponent[]) => void;
-  addComponent: (component: ConfigComponent) => void;
-  removeComponent: (id: string) => void;
-  updateComponent: (id: string, updates: Partial<ConfigComponent>) => void;
-  setConfigId: (id: string | null) => void;
-  setManualConfigName: (name: string | null) => void;
-  setShowLibrary: (show: boolean) => void;
-  setMyConfigs: (configs: Configuration[]) => void;
-  setIsLoggedIn: (loggedIn: boolean) => void;
-  setIsSaving: (saving: boolean) => void;
-  setShowComponentSelector: (show: boolean) => void;
-  setEditingComponentId: (id: string) => void;
-  resetConfig: () => void;
-}
-
-type ConfigStore = ConfigState & ConfigActions;
-
-export const useConfigStore = create<ConfigStore>()(
-  persist(
-    (set, get) => ({
-      // 初始状态
-      activeType: 'Road',
-      components: ROAD_DEFAULT_COMPONENTS,
-      configId: null,
-      manualConfigName: null,
-      allDbComponents: [],
-      showLibrary: false,
-      myConfigs: [],
-      isLoggedIn: false,
-      isSaving: false,
-      showComponentSelector: false,
-      editingComponentId: '',
-
-      // Actions
-      setActiveType: (type) => set({ activeType: type }),
-      setComponents: (components) => set({ components }),
-      addComponent: (component) =>
-        set((state) => ({ components: [...state.components, component] })),
-      removeComponent: (id) =>
-        set((state) => ({
-          components: state.components.filter((c) => c.id !== id),
-        })),
-      updateComponent: (id, updates) =>
-        set((state) => ({
-          components: state.components.map((c) => (c.id === id ? { ...c, ...updates } : c)),
-        })),
-      setConfigId: (id) => set({ configId: id }),
-      setManualConfigName: (name) => set({ manualConfigName: name }),
-      setShowLibrary: (show) => set({ showLibrary: show }),
-      setMyConfigs: (configs) => set({ myConfigs: configs }),
-      setIsLoggedIn: (loggedIn) => set({ isLoggedIn: loggedIn }),
-      setIsSaving: (saving) => set({ isSaving: saving }),
-      setShowComponentSelector: (show) => set({ showComponentSelector: show }),
-      setEditingComponentId: (id) => set({ editingComponentId: id }),
-      resetConfig: () =>
-        set({
-          activeType: 'Road',
-          components: ROAD_DEFAULT_COMPONENTS,
-          configId: null,
-          manualConfigName: null,
-        }),
-    }),
-    {
-      name: 'veloform-config-storage', // localStorage key
-      partialize: (state) => ({
-        activeType: state.activeType,
-        components: state.components,
-        manualConfigName: state.manualConfigName,
-      }),
-    }
-  )
-);
-```
-
-### 计算值（Selectors）
-
-在 React 组件中通过 selector 函数派生计算值：
-
-```typescript
-// 在组件中使用 selector 获取派生值
-import { useConfigStore } from '@/lib/store';
-import { useMemo } from 'react';
-
-export function SummaryPanel() {
-  const components = useConfigStore((state) => state.components);
-  const activeType = useConfigStore((state) => state.activeType);
-
-  // 总成本计算
-  const totalCost = useMemo(() =>
-    components.reduce((acc, c) => acc + c.price, 0),
-    [components]
-  );
-
-  // 基础车架重量（克）
-  const baseWeight = useMemo(() => {
-    switch (activeType) {
-      case 'Road': return 900;
-      case 'MTB': return 1800;
-      case 'Fold': return 2000;
-      default: return 900;
-    }
-  }, [activeType]);
-
-  // 总重量（千克）
-  const totalWeight = useMemo(() => {
-    const compWeight = components.reduce((acc, c) => acc + c.weight, 0);
-    return (baseWeight + compWeight) / 1000;
-  }, [components, baseWeight]);
-
-  return (
-    <div>
-      <p>总成本: ¥{totalCost}</p>
-      <p>总重量: {totalWeight.toFixed(2)} kg</p>
-    </div>
-  );
-}
-```
-
-### 状态分发流程
+## 1. 启动初始化
 
 ```mermaid
-graph TD
-    A[useConfigStore] -->|useState| B[page.tsx]
-    B -->|props: activeType| C[BikeTypeSelector]
-    B -->|props: components, isSaving| D[BuildList]
-    B -->|props: cost, weight| E[SummaryPanel]
-    B -->|props: configs| F[ComparePanel]
-
-    C -->|onChange: setActiveType| A
-    D -->|onClick: updateComponent| A
-    D -->|onClick: removeComponent| A
-    E -->|onClick: saveConfig| G[FirebaseService]
-    F -->|onClick: loadConfig| A
-
-    G -->|save/load| H[(Firestore)]
-    H -->|onAuthStateChanged| I[useAuthStore]
-    I -->|isLoggedIn| A
+flowchart TD
+  A[浏览器加载页面] --> B[layout.tsx<br/>Providers / ThemeProvider / Toaster]
+  B --> C[SyncProvider 挂载]
+  C --> D[rehydrate 4 个 persist store]
+  D --> E[订阅 Supabase 认证变化]
+  B --> F[useI18nInit<br/>读取 veloform-language，设置 html lang]
+  B --> G[useSharedConfig<br/>解析 ?config= 分享参数]
+  B --> H[OnboardingGuide<br/>检查 veloform_onboarding_v2]
 ```
 
----
+- **Store 水合**：`SyncProvider` 在 `useEffect` 中依次调用 `useConfigStore`、`useUserStore`、`useCompareStore`、`useConfigUIStore` 的 `persist.rehydrate()`（所有 store 均 `skipHydration: true`），完成后再建立认证订阅，避免 SSR 水合不一致。
+- **国际化初始化**：`useI18nInit` 读取 `veloform-language`（校验为 `en` / `zh-CN` / `ja` 之一，默认 `en`），应用语言并同步 `<html lang>`。
+- **分享参数**：`useSharedConfig` 在首次挂载与 `popstate` 时解析 `?config=`，见第 6 节。
+- **主题**：`next-themes` 以 `defaultTheme="system"`、`enableSystem`、`disableTransitionOnChange` 初始化，用户可通过 `ThemeToggle` 切换并持久化。
 
-## 组件间通信模式
+## 2. 配置编辑与实时计算
 
-### 1. Props 传递（Parent to Child）
-
-父组件从 Zustand store 读取状态，通过 props 传递给子组件：
-
-```typescript
-// src/app/page.tsx - 父组件
-'use client';
-
-import { useConfigStore } from '@/lib/store';
-import { BuildList } from '@/components/configurator/BuildList';
-import { SummaryPanel } from '@/components/configurator/SummaryPanel';
-
-export default function Home() {
-  const components = useConfigStore((state) => state.components);
-  const isSaving = useConfigStore((state) => state.isSaving);
-  const activeType = useConfigStore((state) => state.activeType);
-
-  return (
-    <main>
-      <BuildList
-        components={components}
-        isSaving={isSaving}
-      />
-      <SummaryPanel
-        activeType={activeType}
-        components={components}
-      />
-    </main>
-  );
-}
+```
+用户点击组件 → ComponentSelector / ComponentDetailModal
+  → useConfigStore.replaceComponent(newComponent)
+  → components 更新
+  → useTotalCost() / useTotalWeight() 等细粒度选择器重算
+  → calculateTotals(components, activeType) 返回 { totalCost, estimatedWeight }
 ```
 
-```typescript
-// src/components/configurator/BuildList.tsx - 子组件
-import { ConfigComponent } from '@/types';
+计算口径（`src/lib/config-totals.ts`）：
 
-interface BuildListProps {
-  components: ConfigComponent[];
-  isSaving: boolean;
-}
+- `totalCost = Σ max(0, price)`（负价按 0 处理）
+- `estimatedWeight = (BASE_WEIGHTS[type] + Σ max(0, weight)) / 1000`，单位 kg
+- `BASE_WEIGHTS`：Road 900、MTB 1800、Fold 2000（克）；`WEIGHT_CONVERSION_FACTOR = 1000`
 
-export function BuildList({ components, isSaving }: BuildListProps) {
-  return (
-    <div>
-      {isSaving && <span>保存中...</span>}
-      {components.map((component) => (
-        <div key={component.id}>{component.name}</div>
-      ))}
-    </div>
-  );
-}
-```
+切换车型（`setActiveType`）会整体替换为该车型默认组件，并清空 `configId` / `manualConfigName`。
 
-**使用场景**：
-
-- 配置数据传递给展示组件
-- 加载状态传递给列表组件
-- 任何需要从 store 读取数据的场景
-
-### 2. 回调函数（Child to Parent）
-
-子组件通过回调函数通知父组件或 store 进行状态更新：
-
-```typescript
-// src/components/configurator/BikeTypeSelector.tsx
-import { BikeType } from '@/types';
-
-interface BikeTypeSelectorProps {
-  activeType: BikeType;
-  onTypeChange: (type: BikeType) => void;
-}
-
-export function BikeTypeSelector({ activeType, onTypeChange }: BikeTypeSelectorProps) {
-  return (
-    <div className="flex gap-2">
-      {(['Road', 'MTB', 'Fold'] as BikeType[]).map((type) => (
-        <button
-          key={type}
-          onClick={() => onTypeChange(type)}
-          className={activeType === type ? 'active' : ''}
-        >
-          {type}
-        </button>
-      ))}
-    </div>
-  );
-}
-```
-
-```typescript
-// src/app/page.tsx - 父组件中使用
-export default function Home() {
-  const activeType = useConfigStore((state) => state.activeType);
-  const setActiveType = useConfigStore((state) => state.setActiveType);
-
-  return (
-    <BikeTypeSelector
-      activeType={activeType}
-      onTypeChange={setActiveType}
-    />
-  );
-}
-```
-
-**使用场景**：
-
-- 用户选择车型
-- 触发组件编辑操作
-- 触发配置保存/重置操作
-
-### 3. 直接 Store 访问（Shared State）
-
-组件可以直接从 Zustand store 读取和更新状态，无需通过 props 传递：
-
-```typescript
-// src/components/configurator/ComponentSelector.tsx
-'use client';
-
-import { useConfigStore } from '@/lib/store';
-import { ComponentSelector as SelectorUI } from './ComponentSelectorUI';
-
-export function ComponentSelector() {
-  const showComponentSelector = useConfigStore((state) => state.showComponentSelector);
-  const setShowComponentSelector = useConfigStore((state) => state.setShowComponentSelector);
-  const addComponent = useConfigStore((state) => state.addComponent);
-  const activeType = useConfigStore((state) => state.activeType);
-
-  if (!showComponentSelector) return null;
-
-  return (
-    <SelectorUI
-      bikeType={activeType}
-      onSelect={(component) => {
-        addComponent(component);
-        setShowComponentSelector(false);
-      }}
-      onClose={() => setShowComponentSelector(false)}
-    />
-  );
-}
-```
-
-**使用场景**：
-
-- 模态框组件（独立控制显示/隐藏）
-- 全局导航栏（访问用户状态）
-- 任何需要跨层级共享的状态
-
-### 4. Toast 通知系统
-
-通过独立的 toast store 管理全局通知：
-
-```typescript
-// src/lib/toast.ts
-import { create } from 'zustand';
-
-interface Toast {
-  id: string;
-  message: string;
-  type: 'success' | 'error' | 'info';
-}
-
-interface ToastStore {
-  toasts: Toast[];
-  addToast: (message: string, type?: Toast['type']) => void;
-  removeToast: (id: string) => void;
-}
-
-export const useToastStore = create<ToastStore>((set) => ({
-  toasts: [],
-  addToast: (message, type = 'info') => {
-    const id = Math.random().toString(36).substr(2, 9);
-    set((state) => ({
-      toasts: [...state.toasts, { id, message, type }],
-    }));
-    setTimeout(() => {
-      set((state) => ({
-        toasts: state.toasts.filter((t) => t.id !== id),
-      }));
-    }, 3000);
-  },
-  removeToast: (id) =>
-    set((state) => ({
-      toasts: state.toasts.filter((t) => t.id !== id),
-    })),
-}));
-
-// 便捷函数
-export const showToast = (message: string, type?: Toast['type']) => {
-  useToastStore.getState().addToast(message, type);
-};
-```
-
-**使用场景**：
-
-- 保存成功/失败提示
-- 操作确认反馈
-- 错误消息展示
-
----
-
-## 副作用管理 (useEffect)
-
-React useEffect Hook 用于处理副作用。在本项目中，useEffect 主要在客户端组件中使用：
-
-### 1. 配置库自动刷新
-
-当用户登录且显示库模态框时，自动刷新配置列表：
-
-```typescript
-// src/components/layout/LibraryModal.tsx
-'use client';
-
-import { useEffect } from 'react';
-import { useConfigStore } from '@/lib/store';
-import { useAuthStore } from '@/lib/auth-store';
-import { getUserConfigurations } from '@/lib/firebase-service';
-
-export function LibraryModal({ isOpen, onClose }: LibraryModalProps) {
-  const setMyConfigs = useConfigStore((state) => state.setMyConfigs);
-  const user = useAuthStore((state) => state.user);
-
-  useEffect(() => {
-    if (isOpen && user) {
-      const loadConfigs = async () => {
-        try {
-          const configs = await getUserConfigurations(user.uid);
-          setMyConfigs(configs);
-        } catch (error) {
-          console.error('Failed to load configs:', error);
-        }
-      };
-      loadConfigs();
-    }
-  }, [isOpen, user, setMyConfigs]);
-
-  if (!isOpen) return null;
-
-  return (
-    // Modal content
-  );
-}
-```
-
-### 2. 认证状态监听
-
-通过 Firebase Auth 状态变化更新登录状态：
-
-```typescript
-// src/lib/auth-store.ts
-import { create } from 'zustand';
-import { auth } from './firebase';
-import { onAuthStateChanged, User } from 'firebase/auth';
-
-interface AuthState {
-  user: User | null;
-  isLoggedIn: boolean;
-  setUser: (user: User | null) => void;
-}
-
-export const useAuthStore = create<AuthState>((set) => ({
-  user: null,
-  isLoggedIn: false,
-  setUser: (user) => set({ user, isLoggedIn: !!user }),
-}));
-
-// 在 providers.tsx 中初始化监听
-'use client';
-
-import { useEffect } from 'react';
-import { useAuthStore } from '@/lib/auth-store';
-import { auth } from '@/lib/firebase';
-
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const setUser = useAuthStore((state) => state.setUser);
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setUser(user);
-    });
-    return () => unsubscribe();
-  }, [setUser]);
-
-  return <>{children}</>;
-}
-```
-
-### 3. 本地存储同步
-
-监听状态变化并同步到 localStorage：
-
-```typescript
-// Zustand persist middleware 已自动处理
-// 如需自定义同步逻辑：
-useEffect(() => {
-  const config = {
-    activeType,
-    components,
-    manualConfigName,
-  };
-  localStorage.setItem('veloform-draft', JSON.stringify(config));
-}, [activeType, components, manualConfigName]);
-```
-
----
-
-## 数据持久化流
-
-### 保存配置流程
+## 3. 保存配置
 
 ```mermaid
 sequenceDiagram
-    participant User
-    participant BuildList as BuildList
-    participant Page as page.tsx
-    participant Firebase as FirebaseService
-    participant Firestore as Firestore DB
+  participant U as 用户（按钮/快捷键 S）
+  participant CS as config-service.saveConfiguration
+  participant ST as Zustand Stores
+  participant SB as Supabase (configurations)
+  participant T as toast
 
-    User->>BuildList: 点击"保存"按钮
-    BuildList->>Page: 调用 onSave 回调
-    Page->>Page: setIsSaving(true)
-    Page->>Firebase: saveConfiguration(config)
-    Firebase->>Firestore: setDoc with merge:true
-    Firestore-->>Firebase: success/error
-    Firebase-->>Page: 返回结果
-    Page->>Page: setIsSaving(false)
-    Page->>BuildList: 显示 Toast 通知
+  U->>CS: 触发保存
+  CS->>CS: saveInFlight 锁（已有进行中请求则复用）
+  CS->>ST: buildConfigurationFromStore() + calculateTotals
+  CS->>CS: ShareableConfigSchema.safeParse 校验
+  alt 校验失败
+    CS->>T: error「Configuration data is invalid, cannot save」
+  else 未配置 Supabase
+    CS->>T: warning「Cloud sync unavailable, saved locally」
+  else 未登录
+    CS->>T: warning「Please sign in to sync to cloud; saved locally」
+  else 已登录且云端可用
+    CS->>SB: insert 草稿（local_ 前缀）或 update 已有 uuid
+    SB-->>CS: 返回 id / 抛错
+    alt 错误码 42501
+      CS->>T: error「Permission denied. Please log in.」
+    else 错误码 PGRST301
+      CS->>T: warning「Cloud service unavailable, saved locally」
+    else 其它错误
+      CS->>T: error「Failed to sync with cloud, saved locally」
+    else 成功
+      CS->>T: success「Configuration saved to cloud」
+    end
+  end
+  CS->>ST: 写入 compareStore.myConfigs（按 id 新增或替换）
+  CS->>ST: 仅回写 configStore.configId
 ```
 
-代码实现：
+关键实现（`src/lib/config-service.ts`）：
 
-```typescript
-// src/app/page.tsx
-export default function Home() {
-  const { components, activeType, manualConfigName } = useConfigStore();
-  const user = useAuthStore((state) => state.user);
-  const setIsSaving = useConfigStore((state) => state.setIsSaving);
-  const setConfigId = useConfigStore((state) => state.setConfigId);
+- `buildConfigurationFromStore()`：`id = configId || 'local_' + Date.now()`，`userId = userId || 'anonymous'`，`name = manualConfigName || '<车型> Build'`。
+- **模块级 `saveInFlight` 锁**：按钮与快捷键共享，避免并发 insert 生成重复记录。
+- **保存前校验**：复用 `ShareableConfigSchema`（zod）校验 `bikeType` / `name` / `components`，失败则中止。
+- **云端降级**：未配置 Supabase 或未登录时明确提示并仅保存本地，避免「假云端 ID」造成静默丢数据。
+- **回写范围**：只回写 `configStore.configId`，不覆盖 `await` 期间用户的改名或切换车型。
+- 云端保存细节（`src/lib/supabase-service.ts`）：`local_` 前缀走 insert 并 `.select('id').single()`；已有 uuid 走 update（0 行视为错误）；失败向上抛出，由 `config-service` 统一提示。
 
-  const handleSave = async () => {
-    if (!user) {
-      showToast('请先登录', 'error');
-      return;
-    }
-
-    setIsSaving(true);
-    try {
-      const configData = {
-        userId: user.uid,
-        bikeType: activeType,
-        components,
-        name: manualConfigName || `${activeType} Configuration`,
-        createdAt: new Date(),
-      };
-
-      const configId = await saveConfiguration(configData);
-      setConfigId(configId);
-      showToast('配置已保存', 'success');
-    } catch (error) {
-      console.error('Save failed:', error);
-      showToast('保存失败', 'error');
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  return <BuildList onSave={handleSave} />;
-}
-```
-
-### 加载配置流程
+## 4. 登录与云端合并
 
 ```mermaid
 sequenceDiagram
-    participant User
-    participant Library as LibraryModal
-    participant Page as page.tsx
-    participant Firebase as FirebaseService
-    participant Firestore as Firestore DB
+  participant AU as Supabase Auth
+  participant SP as SyncProvider
+  participant API as supabase-service
+  participant SY as config-sync
+  participant ST as Stores
 
-    User->>Library: 打开配置库
-    Library->>Page: setShowLibrary(true)
-    Page->>Firebase: getUserConfigurations(uid)
-    Firebase->>Firestore: query by userId
-    Firestore-->>Firebase: configurations[]
-    Firebase-->>Page: 返回配置列表
-    Page->>Page: setMyConfigs(configs)
-    User->>Library: 选择某个配置
-    Library->>Page: loadConfiguration(id)
-    Page->>Firebase: getConfiguration(id)
-    Firebase->>Firestore: get doc by id
-    Firestore-->>Firebase: configuration
-    Firebase-->>Page: 返回配置详情
-    Page->>Page: 更新所有 store 状态
+  AU-->>SP: onAuthStateChange(user)
+  alt user 为 null（登出）
+    SP->>ST: userStore.setUserId(null)
+    Note over ST: 本地配置属于设备，不清空
+  else 已登录
+    SP->>ST: userStore.setUserId(user.uid)
+    SP->>API: loadConfigurationsFromSupabase(user.uid)
+    alt 加载成功
+      API-->>SP: remote[]
+      SP->>SY: mergeConfigurations(local, remote)
+      SY-->>SP: merged[]（同 id 取 updatedAt 较新者，相同取云端；本地独有草稿保留；按时间倒序）
+      SP->>ST: compareStore.setMyConfigs(merged)
+    else 加载失败
+      SP->>SP: 记录日志并保留本地数据（绝不以空数组覆盖）
+    end
+  end
 ```
 
-代码实现：
+- 认证由 `AuthModal`（邮箱 / 密码登录、注册、登出）调用 `src/lib/auth.ts` 的 `loginWithEmail` / `signUpWithEmail` / `logout` 完成；`loginWithGoogle` 已在 `auth.ts` 导出但**尚未接入界面**。
+- `SyncProvider` 在组件卸载时取消 `subscribeToAuthChanges` 订阅，避免泄漏。
 
-```typescript
-// src/components/layout/LibraryModal.tsx
-export function LibraryModal({ isOpen, onClose }: LibraryModalProps) {
-  const myConfigs = useConfigStore((state) => state.myConfigs);
-  const setComponents = useConfigStore((state) => state.setComponents);
-  const setActiveType = useConfigStore((state) => state.setActiveType);
-  const setManualConfigName = useConfigStore((state) => state.setManualConfigName);
+## 5. 配置库操作与删除
 
-  const handleLoadConfig = async (configId: string) => {
-    try {
-      const config = await getConfiguration(configId);
-      setComponents(config.components);
-      setActiveType(config.bikeType);
-      setManualConfigName(config.name);
-      onClose();
-      showToast('配置已加载', 'success');
-    } catch (error) {
-      showToast('加载失败', 'error');
-    }
-  };
+- **列表加载**：登录后由 `SyncProvider` 拉取云端配置并与本地合并写入 `compareStore.myConfigs`；未登录时仅展示本地配置。
+- **删除**（`config-service.deleteConfiguration(configId)`）：
+  - 若 Supabase 已配置且 `configId` 不以 `local_` 开头：调用 `deleteConfigurationFromSupabase(configId, userId)`（删除语句带 `user_id` 双重过滤），成功后提示 `Configuration deleted from cloud`。
+  - 云端删除失败：记录 warning，提示 `Deleted locally but may still exist in cloud`，随后仍执行本地删除。
+  - 最后调用 `compareStore.deleteConfiguration(configId)`，同时从 `myConfigs` 与 `comparingConfigIds` 中移除。
+- **对比**：`toggleCompare(id)` 最多保留 3 个（`MAX_COMPARE`），超出时静默忽略。
 
-  return (
-    <Modal isOpen={isOpen} onClose={onClose}>
-      {myConfigs.map((config) => (
-        <button key={config.id} onClick={() => handleLoadConfig(config.id)}>
-          {config.name}
-        </button>
-      ))}
-    </Modal>
-  );
-}
+## 6. 分享链接与还原
+
+```mermaid
+flowchart LR
+  A[当前配置] --> B[generateShareableConfigLink<br/>activeType + components + name]
+  B --> C[ShareableConfigSchema 校验 + 裁剪字段]
+  C --> D[JSON → UTF-8 → base64 分块编码]
+  D --> E{"长度 ≤ 10000?"}
+  E -- 否 --> F[返回错误，不生成链接]
+  E -- 是 --> G["`${origin}/?config=${encodeURIComponent(encoded)}`"]
+  G --> H[访问链接]
+  H --> I[useSharedConfig 解析 /?config=]
+  I --> J[parseShareableConfig: 长度/格式/zod 校验]
+  J -- 无效 --> K[toast error 分享链接无效或已损坏]
+  J -- 有效 --> L[loadConfiguration 载入车型/组件/名称]
+  L --> M[clearConfigParam: 仅删除 config 保留其它 query/hash]
 ```
 
----
+- 编码实现在 `src/lib/shareable-config.ts`：`MAX_CONFIG_LENGTH = 10000`；base64 结果再经 `encodeURIComponent` 拼接，消费端 `URLSearchParams.get('config')` 自动解码。
+- `clearConfigParam()` 使用 `history.replaceState`，仅移除 `config` 参数，保留其它查询参数与 hash；`useSharedConfig` 同时监听 `popstate`，支持浏览器前进/后退再次载入。
+- 分享面板另提供「导出 JSON」：`exportConfiguration()` 输出包含 `name`、`bikeType`、`totalCost`、`estimatedWeight`、精简后的 `components`（`category` / `name` / `price` / `weight`）与 `exportedAt` 的格式化 JSON。
 
-## 状态更新最佳实践
+## 7. 版本历史
 
-### ✅ 推荐做法
+- 存储：`src/lib/config-history.ts` 以 `veloform-config-history` 键把当前配置快照写入 localStorage，最多保留 10 条。
+- 交互：`src/components/configurator/VersionHistory.tsx` 支持手动保存快照、恢复快照（`loadConfiguration`）与删除快照；入口为摘要条上的「历史」按钮。
 
-1. **使用不可变更新**：
+## 8. 主题与国际化
 
-   ```typescript
-   // Good - 创建新数组
-   setComponents([...components, newComponent]);
+- **主题**：`next-themes` 以系统主题为默认值（`defaultTheme="system"`、`enableSystem`、`disableTransitionOnChange`），`ThemeToggle` 切换 light/dark/system，偏好由 `next-themes` 持久化。
+- **国际化**：`src/lib/i18n/index.ts` 内置 `en` / `zh-CN` / `ja` 词条字典，`t(key)` 按当前语言取值；缺失词条回退英文，仍缺失则返回 key 本身；默认语言 `en`，偏好持久化到 `veloform-language`；语言切换更新 `<html lang>`。
 
-   // Good - 使用 map 更新
-   setComponents(components.map((c) => (c.id === id ? { ...c, price: newPrice } : c)));
+## 9. 键盘快捷键
 
-   // Bad - 直接修改原数组
-   components.push(newComponent);
-   ```
+`src/lib/hooks/useKeyboardShortcuts.ts`（仅配置器页面挂载）：
 
-2. **使用 selector 优化重渲染**：
+| 按键 | 行为 |
+|---|---|
+| `S` | 调用 `saveConfiguration()` 保存配置 |
+| `R` | `resetToDefaults()` 重置为当前车型默认配置 |
+| `1` / `2` / `3` | 切换公路车 / 山地车 / 折叠车 |
 
-   ```typescript
-   // Good - 只订阅需要的状态
-   const activeType = useConfigStore((state) => state.activeType);
+在 `INPUT`、`TEXTAREA`、`contenteditable` 元素内，或按住 `Ctrl` / `Cmd` / `Alt` 时不触发。
 
-   // Bad - 订阅整个 store（任何状态变化都会重渲染）
-   const store = useConfigStore();
-   ```
+## 错误与降级策略
 
-3. **使用 useMemo 缓存计算值**：
-
-   ```typescript
-   const totalCost = useMemo(() => components.reduce((sum, c) => sum + c.price, 0), [components]);
-   ```
-
-4. **批量更新相关状态**：
-   ```typescript
-   // Zustand 自动批处理多个 set 调用
-   const loadConfig = (config: Configuration) => {
-     setComponents(config.components);
-     setActiveType(config.bikeType);
-     setManualConfigName(config.name);
-   };
-   ```
-
-### ❌ 避免的做法
-
-1. **在 render 中直接修改状态**：
-
-   ```typescript
-   // Bad - 在 render 中修改状态
-   function Component() {
-     components.push(newComponent); // 错误！
-     return <div>...</div>;
-   }
-   ```
-
-2. **过度使用 useEffect 同步状态**：
-
-   ```typescript
-   // Bad - 不必要的 useEffect
-   useEffect(() => {
-     setTotalCost(components.reduce((sum, c) => sum + c.price, 0));
-   }, [components]);
-
-   // Good - 使用 useMemo 或直接计算
-   const totalCost = useMemo(() => components.reduce((sum, c) => sum + c.price, 0), [components]);
-   ```
-
-3. **深层嵌套的 props 传递**：
-   ```typescript
-   // Bad - props drilling
-   <A data={data}>
-     <B data={data}>
-       <C data={data}>
-         <D data={data} />
-       </C>
-     </B>
-   </A>
-
-   // Good - 直接从 store 读取
-   function D() {
-     const data = useConfigStore((state) => state.data);
-     return <div>{data}</div>;
-   }
-   ```
-
----
-
-## 客户端/服务端边界
-
-### 客户端组件标记
-
-使用 `'use client'` 指令标记需要客户端功能的组件：
-
-```typescript
-// src/components/configurator/BuildList.tsx
-'use client';
-
-import { useState } from 'react';
-import { useConfigStore } from '@/lib/store';
-
-export function BuildList() {
-  // 可以使用 hooks 和浏览器 API
-  const [isOpen, setIsOpen] = useState(false);
-  const components = useConfigStore((state) => state.components);
-
-  return <div>...</div>;
-}
-```
-
-### 平台检查
-
-对于 Three.js 或其他浏览器特有 API，使用条件检查：
-
-```typescript
-'use client';
-
-import { useEffect, useState } from 'react';
-
-export function PreviewCanvas() {
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-    setIsClient(true);
-    // 初始化 Three.js 或其他客户端代码
-  }, []);
-
-  if (!isClient) {
-    return <div className="aspect-video bg-surface rounded-xl" />;
-  }
-
-  return <canvas ref={canvasRef} className="w-full h-full" />;
-}
-```
-
----
+| 场景 | 处理 |
+|---|---|
+| 组件选择器 / 保存状态 | 仅存在于 `useConfigUIStore`，`partialize: () => ({})` 不落盘 |
+| localStorage 读写异常 | `safeJSONStorage` / `safeLocalStorage()` 捕获后降级 |
+| 云端保存失败 | 仍写入本地 `myConfigs`，按错误码给出 toast |
+| 云端加载失败 | 保留本地配置，不覆盖为空 |
+| 分享链接超长或非法 | 拒绝生成 / 拒绝载入并提示 |
+| 错误边界 | `ClientErrorBoundary` 包裹应用，具体见 `src/components/ui/error-boundary.tsx` |
 
 ## 相关文档
 
 - [架构概览](./overview.md)
-- [组件设计规范](./component-design.md)
 - [状态管理](./state-management.md)
-- [开发规范](../development/coding-standards.md)
+- [数据模型](../api/data-models.md)
+- [API 文档](../api/supabase-api.md)
 
 ---
 
-**文档路径**: `/docs/architecture/data-flow.md`  
-**最后更新**: 2026-06-01  
-**版本**: v4.4.7
+**最后更新**: 2026-12-30
+**版本**: v4.4.16

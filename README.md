@@ -15,20 +15,21 @@ Veloform 是一款基于 Next.js、Tailwind CSS 并由 **Supabase** 驱动的高
 
 ## 核心功能
 
-- **工业奢华设计**: 极简克制、充足留白与清晰视觉层次，烧锡色 (Burnt Sienna) 单一品牌主色，SF Pro 字体
-- **双主题支持**: 支持深色/浅色双主题模式，风格统一
-- **实时价格与重量计算**: 动态计算并展示整车造价及预计重量
-- **配置云同步**: 深度集成 **Supabase** Postgres 数据库与 Row Level Security，安全留存用户的独家配置方案
-- **自动同步机制**: 用户登录后自动加载云端配置，实现多设备间数据同步
-- **车型分类**: 在公路车、山地车和折叠车间无缝瞬间切换
-- **完美响应式**: 贯彻移动端优先范式，但保留毫不妥协的桌面端设计美学体验
-- **多语言支持**: 内置 EN/ZH-CN/JA 国际化系统，一键切换语言
-- **配置库管理**: 保存、加载、分享个人配置方案
-- **流畅动画**: 基于 Framer Motion 的微交互动画，提供自然流畅的用户体验
-- **性能优化**: 选择性状态订阅，避免不必要的组件重渲染
-- **账号与云端**: 顶栏「登录」打开认证弹窗（邮箱/密码或 Google）；未登录保存明确降级为本地草稿并提示，登录后按更新时间合并云端配置，本地草稿不会丢失
-- **分享链接**: 配置库「分享」生成带 zod 校验的 `?config=` 链接，打开后自动还原配置并清理该参数（其它查询参数与锚点保留）
-- **版本可追溯**: 页脚统一展示 `V{版本}· build {yymmddhhmm}`，由 `package.json` 单一版本源在构建期注入，页眉不再显示版本
+- **工业奢华设计**: 极简克制、充足留白与清晰视觉层次，烧锡色 (Burnt Sienna) 单一品牌主色，SF Pro 系统字体栈
+- **双主题支持**: 默认跟随系统（`next-themes` `system`），可手动切换深色 / 浅色
+- **实时价格与重量计算**: 由 `src/lib/config-totals.ts` 统一计算并展示整车造价及预计重量
+- **配置云同步**: 集成 **Supabase** Postgres 与 Row Level Security，按 `user_id` 隔离用户配置
+- **自动同步机制**: 登录后拉取云端配置并按 `updatedAt` 与本地草稿合并，本地独有草稿不会丢失
+- **车型分类**: 在公路车、山地车和折叠车之间无缝切换（快捷键 `1` / `2` / `3`）
+- **完美响应式**: 贯彻移动端优先范式，保留桌面端设计体验
+- **多语言支持**: 内置 `en` / `zh-CN` / `ja` 三语系统，导航栏循环切换并持久化偏好
+- **配置库管理**: 保存、加载、对比（最多 3 条）、删除个人配置
+- **流畅动画**: 基于 Framer Motion 的微交互动画，尊重 `prefers-reduced-motion`
+- **性能优化**: 选择性状态订阅、非首屏区块 `next/dynamic` 按需加载
+- **账号与云端**: 顶栏「登录」打开认证弹窗，支持邮箱 / 密码登录、注册与登出（`src/lib/auth.ts` 另提供 `loginWithGoogle` 客户端方法，界面暂未接入）；未登录保存明确降级为本地草稿并提示
+- **分享与导出**: Share 面板生成带 zod 校验的 `?config=` 链接（UTF-8 base64 + `encodeURIComponent`），并可导出 JSON；打开分享链接后自动还原配置、清理 `config` 参数（保留其它查询参数与锚点）
+- **配置版本历史**: 本地快照最多保留 10 条，可恢复为当前配置
+- **版本可追溯**: 页脚统一展示 `V{版本}· build {yymmddhhmm}`，由 `package.json` 单一版本源在构建期注入，页眉不显示版本
 
 ---
 
@@ -40,41 +41,44 @@ Veloform 是一款基于 Next.js、Tailwind CSS 并由 **Supabase** 驱动的高
 
 | 技术       | 版本     | 用途                                     |
 | ---------- | -------- | ---------------------------------------- |
-| Next.js    | v14.2.35 | App Router 架构，React Server Components |
+| Next.js    | v14.2.35 | App Router 架构                          |
 | React      | v18.2.0  | UI 组件库                                |
-| TypeScript | v5.x     | 类型安全                                 |
+| TypeScript | v5.x     | 类型安全（strict）                       |
 
-### 状态管理
+### 状态管理与校验
 
-| 技术    | 版本   | 用途           |
-| ------- | ------ | -------------- |
-| Zustand | v4.5.0 | 轻量级状态管理 |
+| 技术    | 版本    | 用途                                         |
+| ------- | ------- | -------------------------------------------- |
+| Zustand | v4.5.0  | 全局状态管理（persist 持久化）               |
+| zod     | v4.4.3  | 配置保存与分享链接的运行时结构校验           |
 
 ### 样式和 UI
 
-| 技术                     | 版本     | 用途             |
-| ------------------------ | -------- | ---------------- |
-| Tailwind CSS             | v3.4.0   | 样式框架         |
-| Framer Motion            | v10.16.4 | 动画效果         |
-| Lucide React             | v0.294.0 | 图标库           |
-| @base-ui/react           | v1.9.0   | 无样式 UI 组件库 |
-| class-variance-authority | v0.7.1   | 组件变体管理     |
+| 技术                     | 版本     | 用途                          |
+| ------------------------ | -------- | ----------------------------- |
+| Tailwind CSS             | v3.4.0   | 样式框架 + CSS 变量设计 token |
+| Framer Motion            | v10.16.4 | 动画效果                      |
+| Lucide React             | v0.294.0 | 图标库                        |
+| @base-ui/react           | v1.9.0   | 无样式 UI 原语                |
+| class-variance-authority | v0.7.1   | 组件变体管理                  |
+| next-themes              | v0.2.1   | 深浅主题切换                  |
+| sonner                   | v2.0.7   | Toast 通知                    |
 
 ### 后端服务
 
-| 技术         | 版本        | 用途                                     |
-| ------------ | ----------- | ---------------------------------------- |
-| **Supabase** | **v2.45.0** | **Postgres 数据库 + Row Level Security** |
+| 技术                   | 版本     | 用途                               |
+| ---------------------- | -------- | ---------------------------------- |
+| **@supabase/supabase-js** | **v2.45.0** | **Postgres 数据库 + Auth + RLS** |
 
 ### 开发工具
 
-| 技术     | 版本   | 用途            |
-| -------- | ------ | --------------- |
-| Vitest   | v3.2.0 | 单元测试框架    |
-| ESLint   | v8.x   | 代码检查        |
-| Prettier | v3.2.0 | 代码格式化      |
-| Husky    | v9.0.0 | Git Hooks       |
-| Vitest   | v3.2.0 | 单元 / 组件测试 |
+| 技术              | 版本     | 用途                     |
+| ----------------- | -------- | ------------------------ |
+| Vitest            | v3.2.0   | 单元 / 组件测试          |
+| @testing-library/react | v14.2.0 | 组件测试             |
+| ESLint            | v8.x     | 代码检查                 |
+| Prettier          | v3.2.0   | 代码格式化               |
+| Husky             | v9.0.0   | Git Hooks（lint-staged） |
 
 ---
 
@@ -82,86 +86,48 @@ Veloform 是一款基于 Next.js、Tailwind CSS 并由 **Supabase** 驱动的高
 
 ```
 src/
-├── app/                          # App Router 路由文件
-│   ├── layout.tsx                # 根布局（含 SyncProvider）
-│   ├── page.tsx                  # 首页/配置器
-│   ├── providers.tsx             # 全局提供者
-│   ├── globals.css               # 全局样式
-│   ├── error.tsx                 # 全局错误页面
-│   ├── loading.tsx               # 全局加载状态
-│   ├── not-found.tsx             # 404 页面
-│   ├── about/                    # 关于页面
-│   │   └── page.tsx
-│   ├── faq/                      # FAQ 页面
-│   │   └── page.tsx
-│   └── library/                  # 配置库页面
-│       ├── page.tsx
-│       ├── loading.tsx
-│       └── error.tsx
-├── components/                   # UI 组件
-│   ├── configurator/             # 配置器组件
-│   │   ├── BikeTypeSelector.tsx  # 车型选择器
-│   │   ├── BuildList.tsx         # 组件清单
-│   │   ├── ComponentDetailModal.tsx  # 组件详情模态框
-│   │   ├── ComponentSelector.tsx # 组件选择器
-│   │   ├── CostBreakdownChart.tsx    # 成本分解图表
-│   │   ├── RecommendedConfigs.tsx    # 推荐配置
-│   │   ├── ComparePanel.tsx      # 配置对比面板
-│   │   ├── ShareModal.tsx        # 分享模态框
-│   │   └── SummaryPanel.tsx      # 汇总面板
-│   ├── layout/                   # 布局组件
-│   │   ├── Navbar.tsx            # 导航栏
-│   │   └── Footer.tsx            # 页脚
-│   ├── sections/                 # 页面区块组件
-│   │   ├── Hero.tsx              # 英雄区块
-│   │   ├── Features.tsx          # 功能特性区块
-│   │   ├── Pricing.tsx           # 定价区块
-│   │   └── Cta.tsx               # 行动召唤区块
-│   ├── ui/                       # 通用 UI 组件
-│   │   ├── button.tsx            # 按钮组件
-│   │   ├── card.tsx              # 卡片组件
-│   │   ├── ErrorBoundary.tsx     # 错误边界
-│   │   ├── AsyncBoundary.tsx     # 异步边界
-│   │   ├── LoadingScreen.tsx     # 加载屏幕
-│   │   ├── Modal.tsx             # 模态框
-│   │   ├── OnboardingGuide.tsx   # 新手引导
-│   │   ├── SupportModal.tsx      # 支持模态框
-│   │   ├── ThemeToggle.tsx       # 主题切换
-│   │   └── ...                   # 更多 UI 组件
-│   ├── SyncProvider.tsx          # 云同步提供者（Auth + Supabase）
-│   └── ClientErrorBoundary.tsx   # 客户端错误边界
-├── lib/                          # 工具库
-│   ├── stores/                   # Zustand 状态管理
-│   │   ├── config-store.ts       # 配置状态
-│   │   ├── config-ui-store.ts    # UI 状态
-│   │   ├── compare-store.ts      # 对比状态
-│   │   ├── user-store.ts         # 用户状态
-│   │   └── index.ts              # 状态导出
-│   ├── hooks/                    # 自定义 Hooks
-│   │   └── use-client-reduced-motion.ts
-│   ├── data/                     # 模块化数据
-│   │   ├── index.ts
-│   │   ├── component-details/    # 组件详情数据（已模块化拆分）
-│   │   └── component-alternatives.ts
-│   ├── i18n/                     # 国际化
-│   │   ├── index.ts              # i18n 核心逻辑
-│   │   ├── en.ts                 # 英语翻译
-│   │   └── zh-CN.ts              # 简体中文翻译
-│   ├── auth.ts                   # Supabase 认证服务
-│   ├── constants.ts              # 应用常量
-│   ├── env.ts                    # 环境变量验证
-│   ├── supabase-service.ts      # Supabase 数据服务
-│   ├── supabase.ts              # Supabase 客户端配置
-│   ├── config-service.ts        # 配置服务
-│   ├── shareable-config.ts      # 可分享配置
-│   ├── recommended-configs.ts    # 推荐配置
-│   ├── utils.ts                  # 工具函数
-│   ├── animation.ts              # 动画配置
-│   ├── lazy.tsx                  # 懒加载组件
-│   └── logger.ts                 # 日志工具
-├── types/                        # TypeScript 类型定义
-│   └── index.ts                  # 强化类型定义（含组件规格接口）
-└── middleware.ts                 # Next.js 中间件
+├── app/                              # App Router 路由文件
+│   ├── layout.tsx                    # 根布局（ThemeProvider / SyncProvider / Toaster）
+│   ├── page.tsx                      # 首页 / 配置器
+│   ├── providers.tsx                 # 全局提供者（主题 + i18n 初始化 + ErrorBoundary）
+│   ├── globals.css / whimsy.css      # 全局样式入口与彩蛋样式
+│   ├── styles/                       # 由 split-styles 生成的设计 token / preflight 分片
+│   ├── error.tsx / loading.tsx / not-found.tsx
+│   ├── about/                        # 关于页（page.tsx + 子组件）
+│   ├── faq/                          # FAQ 页
+│   └── library/                      # 配置库页（page.tsx / loading.tsx / error.tsx）
+├── components/                       # UI 组件
+│   ├── configurator/                 # 配置器组件（BuildList、ComponentSelector、SummaryPanel、ComparePanel、ShareModal、VersionHistory 等）
+│   ├── delight/                      # DelightLayer / DelightToast 彩蛋层
+│   ├── layout/                       # Navbar（含 MobileMenu / NavLinks）、Footer、AuthModal、LanguageToggle、SyncProvider、ClientErrorBoundary
+│   ├── onboarding/                   # 新手引导 OnboardingGuide 及步骤
+│   ├── sections/                     # 首页区块 Hero / Features / Pricing / PlanCard / Cta
+│   └── ui/                           # 通用 UI 组件（button、card、dialog、dropdown-menu/、select/、Modal、ThemeToggle 等）
+├── lib/                              # 核心逻辑
+│   ├── stores/                       # Zustand：config-store / config-ui-store / compare-store / user-store
+│   ├── hooks/                        # useKeyboardShortcuts / use-shared-config / use-client-reduced-motion
+│   ├── constants/                    # app.ts（常量与版本）/ defaults.ts（三车型默认配置）
+│   ├── data/                         # component-alternatives.ts + component-details/（按车型与分类拆分）
+│   ├── i18n/                         # index.ts（store / t / 回退 / 持久化）+ en.ts / zh-CN.ts / ja.ts / types.ts
+│   ├── auth.ts / auth-validators.ts  # Supabase Auth 封装与输入校验
+│   ├── supabase.ts                   # Supabase 客户端（未配置时安全降级）
+│   ├── supabase-service.ts           # configurations 表 CRUD（错误显式抛出）
+│   ├── config-service.ts             # 保存 / 删除 / 分享 / 导出编排
+│   ├── config-sync.ts                # 本地草稿与云端配置按 updatedAt 合并
+│   ├── config-totals.ts              # 价格 / 重量唯一计算口径
+│   ├── config-history.ts             # 本地版本快照（最多 10 条）
+│   ├── shareable-config.ts           # 分享链接 zod 校验与编码
+│   ├── recommended-configs.ts        # 推荐配置
+│   ├── storage.ts                    # safeLocalStorage / safeJSONStorage
+│   ├── env.ts                        # 环境变量校验（占位值视为缺失）
+│   ├── version.ts                    # 版本与 build 标识
+│   ├── toast.ts / logger.ts / utils.ts / animation.ts / whimsy-copy.ts
+├── types/                            # TypeScript 类型定义（BikeType / ConfigComponent / Configuration 等）
+└── middleware.ts                     # 安全响应头（CSP / HSTS 等）
+supabase/migrations/                  # 数据库迁移（建表 / RLS 加固 / 数值精度与约束）
+scripts/                              # build-tmp / clean-tmp / split-styles / split-prototype / check-lines / sync-file-headers
+prototype/                            # 高保真原型（prototype.html + 样式 / 片段 / 脚本分片）
+docs/                                 # 规范、架构、API、用户与部署文档（入口 docs/README.md）
 ```
 
 详细开发规范请参阅 [docs/PROJECT_GUIDELINES.md](docs/PROJECT_GUIDELINES.md)。
@@ -172,9 +138,9 @@ src/
 
 ### 前置要求
 
-- Node.js >= 20（与 `.nvmrc` / CI 对齐）
-- npm 或 pnpm
-- Supabase 项目（用于 Postgres 数据库 + Row Level Security）
+- Node.js 20（`.nvmrc` = `20`，与 CI 一致）
+- npm（仓库含 `package-lock.json`）
+- Supabase 项目（用于 Postgres 数据库 + Auth + Row Level Security）
 
 ### 安装步骤
 
@@ -182,23 +148,23 @@ src/
 
    ```bash
    git clone https://github.com/Tanox/VeloForm.git
-   cd Veloform
+   cd VeloForm
    ```
 
 2. **安装依赖**：
 
    ```bash
-   npm install
-   # 或使用 pnpm
-   pnpm install
+   npm ci
    ```
 
 3. **配置环境变量**：
 
    ```bash
    cp .env.example .env
-   # 编辑 .env 填入 Supabase URL 和 anon key
+   # 编辑 .env 填入 Supabase 项目的 URL 与 anon key
    ```
+
+   必需变量为 `NEXT_PUBLIC_SUPABASE_URL` 与 `NEXT_PUBLIC_SUPABASE_ANON_KEY`，未替换占位值时应用会安全降级为纯本地模式。`.env.example` 中的 `APP_URL`、`SUPABASE_SERVICE_ROLE_KEY`、`NEXT_PUBLIC_GA_MEASUREMENT_ID` 为可选 / 预留项，当前代码未读取，详见 [环境配置](./docs/deployment/environments.md)。
 
 4. **启动开发服务器**：
 
@@ -213,18 +179,19 @@ src/
 
 1. 访问 [Supabase Dashboard](https://supabase.com/dashboard)
 2. 创建新项目
-3. 在 SQL Editor 中按顺序运行 `supabase/migrations/` 目录下的所有迁移脚本（含初始表结构与 RLS 安全策略加固）
-4. 在 **Authentication** 中启用 Email/Password 和 Google OAuth 登录
-5. 在项目设置中获取 Web App 配置
-6. 将配置值填入 `.env` 文件
+3. 在 SQL Editor 中按文件名顺序运行 `supabase/migrations/` 目录下的全部迁移脚本（初始表结构与 RLS → SELECT 策略收紧 → 数值精度与约束）
+4. 在 **Authentication → Providers** 启用 Email 登录（Google OAuth 客户端方法 `loginWithGoogle` 已提供但弹窗暂未接入，可按需启用）
+5. 在 **Authentication → URL Configuration** 配置站点地址与重定向地址
+6. 在 **Project Settings → API** 获取 Project URL 与 anon public key，填入 `.env`
 
 ### 主要功能操作步骤
 
 1. **配置自行车**：首页选择 Road / MTB / Fold（快捷键 `1` / `2` / `3`）→ 点击清单中的部件 → 在弹窗中选择替代品；价格与重量实时更新。
-2. **保存方案**：点击摘要条「保存」或按 `S`。游客保存为本地草稿并提示登录；登录用户写入 Supabase 并回写云端 id。
+2. **保存方案**：点击摘要条「保存」或按 `S`。游客（或云端未配置）保存为本地草稿并提示；登录用户写入 Supabase 并回写云端 id。按 `R` 可将当前车型重置为默认配置。
 3. **配置库**：访问 `/library` 查看已保存方案，可勾选最多 3 条对比、加载回配置器或删除。
-4. **分享方案**：在配置库或摘要条打开 Share，生成 `/?config=<编码字符串>` 链接；接收方打开后自动还原配置。
-5. **登录与同步**：导航栏「登录 / 注册」支持邮箱密码或 Google；登录后云端配置与本地草稿按 `updatedAt` 合并，本地独有草稿不会丢失。
+4. **分享方案**：在摘要条或配置库打开 Share，生成 `/?config=<编码字符串>` 链接并可导出 JSON；接收方打开后自动还原配置。
+5. **版本历史**：摘要条「历史」查看本地快照（最多 10 条），可恢复为当前配置。
+6. **登录与同步**：导航栏「登录」打开认证弹窗，支持邮箱密码登录 / 注册 / 登出；登录后云端配置与本地草稿按 `updatedAt` 合并，本地独有草稿不会丢失。
 
 完整步骤见 [用户操作指南](./docs/user/user-guide.md)，模块逻辑见 [功能模块说明](./docs/product/feature-modules.md)，安装细节见 [安装与部署指南](./docs/deployment/installation.md)。
 
@@ -234,8 +201,8 @@ src/
 | :----------------------- | :------------------------------------------------------------------------------------------------ |
 | 必须注册才能使用吗？     | 不需要。游客可配置、算价、本地保存、对比与分享；仅云端同步需要登录。                              |
 | 显示的价格是真实售价吗？ | 不是。为模拟配置成本，用于方案对比，不构成购买报价。                                              |
-| 支持哪些语言？           | `en` / `zh-CN` / `ja`，导航栏循环切换，偏好保存在浏览器。                                         |
-| 分享链接提示无效？       | 链接包含限长的编码配置，被截断、修改或由旧版本生成时会校验失败，请重新生成。                      |
+| 支持哪些语言？           | `en` / `zh-CN` / `ja`，导航栏循环切换，偏好保存在浏览器（`veloform-language`）。                  |
+| 分享链接提示无效？       | 链接包含限长 10000 字符的编码配置，被截断、修改或由旧版本生成时会校验失败，请重新生成。           |
 | 配置会丢失吗？           | 游客数据存于浏览器 localStorage，清理浏览器数据会丢失；登录后同步至 Supabase，按 `user_id` 隔离。 |
 | 支持离线使用吗？         | 不支持完整离线，页面与云端功能需网络。                                                            |
 
@@ -247,50 +214,52 @@ src/
 
 ### 开发命令
 
-| 命令            | 说明                        |
-| --------------- | --------------------------- |
-| `npm run dev`   | 启动开发服务器（端口 3000） |
-| `npm run build` | 构建生产版本                |
-| `npm run start` | 启动生产服务器              |
+| 命令                 | 说明                                  |
+| -------------------- | ------------------------------------- |
+| `npm run dev`        | 启动开发服务器（端口 3000）           |
+| `npm run build`      | 构建生产版本（输出 `.next/`）         |
+| `npm run build:tmp`  | 构建到固定临时目录 `.tmp/next/build`  |
+| `npm run start`      | 启动生产服务器                        |
 
-### 代码质量
+### 代码质量与测试
 
-| 命令                   | 说明                     |
-| ---------------------- | ------------------------ |
-| `npm run lint`         | 运行 ESLint 检查         |
-| `npm run lint:fix`     | 自动修复 ESLint 错误     |
-| `npm run format`       | 使用 Prettier 格式化代码 |
-| `npm run format:check` | 检查代码格式是否符合规范 |
+| 命令                     | 说明                                   |
+| ------------------------ | -------------------------------------- |
+| `npm run lint`           | 运行 ESLint 检查                       |
+| `npm run lint:fix`       | 自动修复 ESLint 错误                   |
+| `npm run typecheck`      | TypeScript 类型检查（`tsc --noEmit`）  |
+| `npm run format`         | 使用 Prettier 格式化代码               |
+| `npm run format:check`   | 检查代码格式是否符合规范               |
+| `npm run test`           | 运行单元测试（Vitest）                 |
+| `npm run test:coverage`  | 运行测试并生成覆盖率报告               |
+| `npm run check`          | `typecheck` + `lint` + `test` 一键门禁 |
 
-### 测试
+### 维护工具
 
-| 命令                    | 说明                     |
-| ----------------------- | ------------------------ |
-| `npm run test`          | 运行单元测试             |
-| `npm run test:coverage` | 运行测试并生成覆盖率报告 |
-
-### 其他
-
-| 命令              | 说明                     |
-| ----------------- | ------------------------ |
-| `npm run analyze` | 分析打包体积             |
-| `npm run prepare` | 初始化 Git Hooks (Husky) |
+| 命令                        | 说明                                       |
+| --------------------------- | ------------------------------------------ |
+| `npm run split:styles`      | 从 `globals.css` 重新生成 `src/app/styles/` 分片 |
+| `npm run split:prototype`   | 重新生成 `prototype/` 分片                  |
+| `npm run clean:tmp`         | 清空 `.tmp/`（保留目录本身）               |
+| `npm run prepare`           | 初始化 Git Hooks（Husky）                  |
 
 ---
 
 ## 国际化支持
 
-本项目内置完整的国际化系统，当前支持以下语言：
+本项目内置类型安全的国际化系统，当前支持以下语言：
 
-- **英语 (English)** - `en`
+- **英语 (English)** - `en`（默认）
 - **简体中文** - `zh-CN`
+- **日语 (日本語)** - `ja`
 
 ### 特性
 
-- **类型安全**: 编译时验证翻译键，避免运行时错误
-- **嵌套翻译**: 支持多层级的翻译结构
+- **类型安全**: 三语聚合器使用 `satisfies Translations` 校验，缺失键在编译期报错
+- **回退机制**: 当前语言缺词时回退 `en`，仍缺失则返回 key
 - **参数插值**: 支持动态参数替换 `{param}`
 - **数组支持**: 支持返回字符串数组的翻译键
+- **持久化**: 偏好写入 `localStorage`（key：`veloform-language`），读取时做枚举校验，并同步 `<html lang>`
 
 ### 使用方法
 
@@ -316,9 +285,10 @@ function MyComponent() {
 
 ### 添加新语言
 
-1. 在 `src/lib/i18n/` 目录下创建新的语言文件（如 `ja.ts`）
-2. 实现 `Translations` 接口的所有翻译键
-3. 在 `src/lib/i18n/index.ts` 中导入并注册新语言
+1. 在 `src/lib/i18n/` 目录下创建新的语言文件（如 `fr.ts`）
+2. 实现 `src/lib/i18n/types.ts` 中 `Translations` 接口的全部翻译键
+3. 在 `src/lib/i18n/index.ts` 中导入并注册新语言，同时更新 `getInitialLanguage` 枚举白名单
+4. 同步更新语言切换入口（`LanguageToggle` / Navbar）与 `i18n.test.ts`
 
 ---
 
@@ -341,7 +311,7 @@ function MyComponent() {
 - **Vercel**: 推荐部署平台，零配置自动部署
 - **EdgeOne Pages**: 腾讯云边缘部署方案
 
-部署指南见 [环境配置](./docs/deployment/environments.md)。
+部署指南见 [环境配置](./docs/deployment/environments.md) 与 [安装与部署指南](./docs/deployment/installation.md)。
 
 ---
 
@@ -365,8 +335,8 @@ function MyComponent() {
 
 ## 版本信息
 
-当前版本：**v4.4.15**
-最后更新：2026-11-25
+当前版本：**v4.4.16**
+最后更新：2026-12-30
 
 详细变更记录见 [CHANGELOG.md](./CHANGELOG.md)。
 
@@ -374,6 +344,4 @@ function MyComponent() {
 
 ## 许可证
 
-本项目采用 **MIT License** 开源协议。
-
-许可证全文将在后续版本补充（当前以本节声明为准）。
+本项目采用 **MIT License** 开源协议，全文见 [LICENSE](./LICENSE)。
