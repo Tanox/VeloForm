@@ -17,7 +17,7 @@
 - [原型设计总览](../prototype/README.md)
 - 原型入口：`prototype/prototype.html`（样式 / 片段 / 脚本已按职责拆分）
 - [设计审查与组件建议](./design/design-review.md)
-- [设计系统规范](./design/)
+- [UI 设计系统](./design/ui-design-system.md)
 
 ### 设计与评审
 

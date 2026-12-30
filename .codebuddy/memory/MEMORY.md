@@ -1,7 +1,7 @@
 # Veloform 项目记忆
 
 > 项目：Veloform（Next.js 14.2 + React 18 + TypeScript + Tailwind + Supabase + Zustand）
-> 当前版本：v4.4.15（main，2026-11-25）
+> 当前版本：v4.4.16（main，2026-12-30）
 > 维护规则：写文档 / 提交前重查 `git status` + `git log` + `package.json` 版本（见 [conventions.md](./conventions.md)）
 
 ## 文件结构（按主题检索）
@@ -44,18 +44,19 @@
 
 - `[事实]` **渲染与路由**：Next.js 14 App Router；`app/layout.tsx` 提供全局 Provider（SyncProvider / ThemeProvider / i18n）；除 layout 外主要页面为客户端组件（`src/app/**/page.tsx`），服务端依赖由 Supabase 托管，项目**无自建 API 路由**。
 - `[事实]` **UI 层**：`components/ui/` 基础组件（kebab-case）、`components/configurator/` 业务组件（PascalCase）、`components/layout/` 与 `components/sections/` 布局/区块；动画用 Framer Motion，图标用 Lucide React。
-- `[事实]` **状态层**：Zustand 4 个 persist store —— `config`（当前配置）、`compare`（配置库 / 对比）、`user`（userId）、onboarding；消费方使用原子选择器订阅，避免返回新对象引发全量重渲染。
+- `[事实]` **状态层**：Zustand 4 个 persist store —— `config`（当前配置）、`compare`（配置库 / 对比）、`user`（userId）、`config-ui`（瞬时 UI 状态，`partialize: () => ({})` 不落盘）；新手引导已读标记为独立 localStorage 键 `veloform_onboarding_v2`（不是 persist store）；消费方使用原子选择器订阅，避免返回新对象引发全量重渲染。
 - `[事实]` **服务与数据层**：`lib/config-service.ts` 编排校验 / 降级 / 错误提示；`lib/supabase-service.ts` 封装 PostgREST CRUD（错误显式抛出，0 行影响视为失败）；`lib/config-sync.ts` 负责按 `updatedAt` 合并；`lib/shareable-config.ts` 负责编码 / zod 校验；权限由 Supabase RLS 强制执行。
 - `[事实]` **样式与构建**：Tailwind 3 + CSS 变量设计 token；`globals.css` 与 `prototype.html` 为入口，分片由 `scripts/split-styles.mjs` / `split-prototype.mjs` 幂等生成。
 - **详细文档**：[架构概览](../../docs/architecture/overview.md) · [数据流设计](../../docs/architecture/data-flow.md) · [状态管理](../../docs/architecture/state-management.md) · [组件模式](../../docs/architecture/component-patterns.md)。
 
 ---
 
-## 当前事实（截至 v4.4.15）
+## 当前事实（截至 v4.4.16）
 
 - `[事实]` 字体走系统字体栈（`--font-display` / `--font-sans`），不依赖 `next/font/google`，离线 / CI 构建稳健。
 - `[事实]` `postcss.config.mjs` 只启用 autoprefixer，恢复 Tailwind 插件会触发 `@layer` 无匹配指令错误。
-- `[事实]` 认证入口 `AuthModal` 提供登录 / 注册 / 登出，会话经 `subscribeToAuthChanges` 同步到 user-store；未登录保存降级为本地草稿并提示。
+- `[事实]` 认证入口 `AuthModal` 提供邮箱 / 密码登录、注册、登出，会话经 `subscribeToAuthChanges` 同步到 user-store；`loginWithGoogle` 已导出但界面未接入 Google 登录；未登录保存降级为本地草稿并提示。
+- `[事实]` GA4 已接入：`src/components/google-analytics.tsx` 读取 `NEXT_PUBLIC_GA_MEASUREMENT_ID`，仅在 `NODE_ENV === 'production'` 且格式匹配 `^G-[A-Z0-9-]+$` 时加载；`src/middleware.ts` 的 CSP 已放行 googletagmanager / google-analytics 域。
 - `[事实]` 版本展示固定 `V{version}· build {yymmddhhmm}`（10 位），仅页脚 `#footer-version`，页眉 / 移动抽屉不得出现。
 - `[事实]` 环境基线：`.nvmrc=20`、CI 三处 `node-version: '20'`；本机 `.nvmdrc=26.13.1` 为未跟踪文件，不入版本库（VERIFY-01 已核验）。
 - `[事实]` `npm install` / `npm ci` 会触发 IDE Safe-Delete 批量删除护栏（node_modules ≥500 文件）；中断会留下残缺依赖，不要反复重试或改写等效删除，构建验证优先交 CI。
@@ -74,8 +75,8 @@
 | 规模上限       | 配置库对比最多 3 条（超出静默忽略，见 OPT-10）；本地快照最多 10 条        | [优化建议](../../docs/optimization/improvements.md#opt-10-对比上限的可见反馈-p2) |
 | 价格为模拟值   | 不构成购买报价，无支付 / 库存 / 订单能力                                  | [SPEC 非目标](../../docs/SPEC.md#非目标)                                         |
 | Next 14 已 EOL | 安全维护终止；升级 Next 16 / React 19 为 P3 独立计划，需专项回归          | V-01（见 tasks.md）                                                              |
-| CI 分支不一致  | `.github/workflows/ci.yml` 仍以 `develop` 触发，仓库现仅有 `dev`；待同步  | VERIFY-07（见 tasks.md）                                                         |
 | 本机工具护栏   | Safe-Delete 拦截 `.next` 批量删除；长命令需后台执行 + 轮询输出            | [AGENTS.md](../../AGENTS.md)                                                     |
+| Google 登录未接入 | `loginWithGoogle` 已导出但 `AuthModal` 仅支持邮箱 / 密码              | [安全指南](../../docs/security/security-guidelines.md)                           |
 
 ---
 
@@ -85,12 +86,10 @@
 
 | 优先级 | 任务                                                                                                        | 计划完成      |
 | :----- | :---------------------------------------------------------------------------------------------------------- | :------------ |
-| P1     | VERIFY-07：CI 触发分支 `develop` → `dev` 同步                                                               | 2026-12-02    |
 | P1     | VERIFY-06：为所有角色占位指派具体责任人                                                                     | 2026-12-02    |
 | P1     | DOC-01：用 OpenAPI 校验器机器校验接口契约                                                                   | 2026-12-02    |
 | P1     | VERIFY-02：空库顺序执行 3 个迁移 + RLS 越权验证                                                             | 2026-12-09    |
 | P1     | OPT-01 / 04 / 08 / 09：真分包、服务层解耦、超时重试、数据层回归测试                                         | 2026-12-09    |
-| P2     | DOC-02：清理 `data-models.md` 残留 Firebase 表述                                                            | 2026-12-16    |
 | P2     | VERIFY-03 / 04：性能基线、键盘与动效走查                                                                    | 2026-12-16    |
 | P2     | OPT-02 / 03 / 05 / 06 / 07 / 10 / 11：样式路由化、动画降级、Server Component、store 迁移、契约统一、UX 修复 | 2026-12-23    |
 | P3     | OPT-12 / V-01 / V-02 / V-03 / VERIFY-05：列表 key、框架升级、CSP nonce、Lighthouse CI、schema 复核          | 2027-01-25 起 |

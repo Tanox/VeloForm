@@ -80,7 +80,7 @@ import { useConfigStore } from './config-store';
 
 describe('useConfigStore.setActiveType', () => {
   beforeEach(() => {
-    useConfigStore.setState(useConfigStore.getInitialState(), true);
+    useConfigStore.getState().setActiveType('Road');
   });
 
   it('切换车型后重置为对应默认组件并清空配置标识', () => {

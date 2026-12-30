@@ -1,8 +1,8 @@
 # UI 设计系统
 
 > **路径**: `/docs/design/ui-design-system.md`
-> **版本**: v4.4.7
-> **更新日期**: 2026-07-28
+> **版本**: v4.4.16
+> **更新日期**: 2026-12-30
 > **设计风格**: 极简主义 · 工业奢华 · 国际顶尖水准
 
 ---
@@ -459,16 +459,23 @@ Veloform 使用 **Lucide React** 作为图标库。
 
 ### Tailwind CSS 配置
 
-设计系统通过 `tailwind.config.ts` 配置，与 CSS 变量完全集成：
+设计系统通过 `tailwind.config.mjs` 配置，与 CSS 变量完全集成：
 
-```typescript
-// tailwind.config.ts
-const config: Config = {
+```js
+// tailwind.config.mjs（节选）
+/** @type {import('tailwindcss').Config} */
+export default {
   darkMode: 'class',
+  content: [
+    './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/components/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/app/**/*.{js,ts,jsx,tsx,mdx}',
+  ],
   theme: {
     extend: {
       fontFamily: {
         sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-display)', 'ui-serif', 'Georgia', 'serif'],
       },
       colors: {
         border: 'hsl(var(--border))',
@@ -492,30 +499,11 @@ const config: Config = {
 };
 ```
 
-### shadcn/ui 组件库
+全局样式经 `scripts/split-styles.mjs` 拆分为 `src/app/styles/{design-system,preflight,tokens,utilities}/` 分片并在 `src/app/globals.css` 中引入。
 
-所有 UI 组件基于 shadcn/ui + @base-ui/react 实现，配置见 `components.json`：
+### 组件实现方式
 
-```json
-{
-  "style": "base-nova",
-  "base": "base",
-  "rsc": true,
-  "tsx": true,
-  "tailwind": {
-    "config": "tailwind.config.ts",
-    "css": "src/app/globals.css",
-    "baseColor": "neutral",
-    "cssVariables": true
-  },
-  "iconLibrary": "lucide",
-  "aliases": {
-    "components": "@/components",
-    "utils": "@/lib/utils",
-    "ui": "@/components/ui"
-  }
-}
-```
+UI 组件位于 `src/components/ui/`，基于 **`@base-ui/react` 无障碍原语自研适配**，使用 Radix 风格命名（`button.tsx`、`card.tsx`、`dialog.tsx`、`dropdown-menu/`、`select/` 等），配合 `class-variance-authority`、`tailwind-merge` 与 CSS 变量实现主题；**不再使用 shadcn CLI 生成，也不存在 `components.json` 配置文件**。
 
 ---
 
@@ -548,5 +536,5 @@ const config: Config = {
 ---
 
 **文档路径**: `/docs/design/ui-design-system.md`
-**最后更新**: 2026-07-28
-**版本**: v4.4.7
+**最后更新**: 2026-12-30
+**版本**: v4.4.16

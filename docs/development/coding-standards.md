@@ -1,4 +1,8 @@
-# 开发规范 (v3.4.1)
+# 开发规范
+
+> **路径**: `/docs/development/coding-standards.md`  
+> **版本**: v4.4.16  
+> **更新日期**: 2026-12-30
 
 ## 概述
 
@@ -452,10 +456,11 @@ function ConfigList() {
 ### 3. Store 命名
 
 ```typescript
-// ✅ Good - 清晰的前缀命名
-useAuthStore; // 认证相关
-useConfigStore; // 配置相关
-useUIStore; // UI 状态相关
+// ✅ Good - 清晰的前缀命名（当前四个 store）
+useConfigStore; // 当前配置（车型 / 组件 / 配置 ID）
+useCompareStore; // 我的配置列表与对比选择
+useUserStore; // 当前用户 ID
+useConfigUIStore; // UI 瞬时状态（选择器、保存中）
 
 // ❌ Bad - 模糊命名
 useStore;
@@ -548,24 +553,32 @@ export function PrimaryButton({ children, onClick }: PrimaryButtonProps) {
 }
 ```
 
-**Tailwind 配置**：
+**Tailwind 配置**（`tailwind.config.mjs`，ESM）：
 
 ```javascript
-// tailwind.config.js
-module.exports = {
-  content: ['./app/**/*.{js,ts,jsx,tsx,mdx}', './components/**/*.{js,ts,jsx,tsx,mdx}'],
+// tailwind.config.mjs（节选）
+/** @type {import('tailwindcss').Config} */
+export default {
   darkMode: 'class',
+  content: [
+    './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/components/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/app/**/*.{js,ts,jsx,tsx,mdx}',
+  ],
   theme: {
     extend: {
       colors: {
-        brand: {
-          500: '#3b82f6',
+        primary: {
+          DEFAULT: 'hsl(var(--primary))',
+          foreground: 'hsl(var(--primary-foreground))',
         },
       },
     },
   },
 };
 ```
+
+> 完整主题 token 见 `tailwind.config.mjs` 与 [UI 设计系统](../design/ui-design-system.md)。
 
 ---
 
@@ -736,20 +749,18 @@ interface AppError {
 ### 2. Try-Catch 模式
 
 ```typescript
-async function saveConfig(config: Configuration): Promise<void> {
-  try {
-    await firebaseService.saveConfiguration(config);
-  } catch (error) {
-    const appError: AppError = {
-      code: 'SAVE_CONFIG_FAILED',
-      message: error instanceof Error ? error.message : 'Unknown error',
-      context: { configId: config.id },
-      timestamp: Date.now(),
-    };
+import { saveConfiguration as saveConfigToCloud } from '@/lib/config-service';
+import { configLogger } from '@/lib/logger';
+import { toast } from '@/lib/toast';
 
-    console.error('[Save Config Error]', appError);
-    notificationService.error('Failed to save configuration');
-    throw appError;
+async function saveConfig(): Promise<void> {
+  try {
+    // 云端写入、降级与用户提示由 config-service 统一处理
+    await saveConfigToCloud();
+  } catch (error) {
+    configLogger.error('Failed to save configuration:', error);
+    toast('error', 'Failed to save configuration');
+    throw error;
   }
 }
 ```
@@ -999,7 +1010,7 @@ hotfix/<description>    - Critical fixes
 **示例**：
 
 - `feature/add-mtb-suspension`
-- `fix/firebase-auth-error`
+- `fix/supabase-auth-error`
 - `docs/update-api-spec`
 
 ### 提交信息规范
@@ -1154,5 +1165,5 @@ export function Dashboard() {
 
 ---
 
-**最后更新**: 2026-05-26
-**版本**: v4.4.7
+**最后更新**: 2026-12-30
+**版本**: v4.4.16

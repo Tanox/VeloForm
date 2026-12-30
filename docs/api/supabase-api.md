@@ -47,7 +47,7 @@ Veloform **没有自建 HTTP API 路由**（`src/app/` 下无 `route.ts` / `app/
 | HTTP | 代码                    | 含义                    | 应用侧处理                     |
 | :--- | :---------------------- | :---------------------- | :----------------------------- |
 | 400  | `PGRST100` / `PGRST102` | 查询语法或 payload 错误 | 记录日志，提示同步失败         |
-| 401  | `PGRST301`              | JWT 缺失 / 过期 / 无效  | 提示重新登录                   |
+| 401  | `PGRST301`              | JWT 缺失 / 过期 / 无效  | 按云端不可用处理：warning 提示并保留本地数据 |
 | 403  | `42501`                 | RLS 拒绝（权限不足）    | 提示「请登录」或权限不足       |
 | 404  | `PGRST116`              | `.single()` 无匹配行    | update 视为失败，不静默成功    |
 | 409  | `23505`                 | 唯一约束冲突            | 提示重试                       |
@@ -64,7 +64,7 @@ Veloform **没有自建 HTTP API 路由**（`src/app/` 下无 `route.ts` / `app/
 openapi: 3.1.0
 info:
   title: Veloform Supabase API Contract
-  version: 4.4.13
+  version: 4.4.16
   description: >-
     Veloform 前端通过 supabase-js 调用的 Supabase PostgREST 与 GoTrue 接口子集。
     本项目不提供自建 API 路由；RLS 强制用户只能访问自己的 configurations 记录。
@@ -318,5 +318,5 @@ curl -X GET 'https://<project-ref>.supabase.co/rest/v1/configurations?select=id,
 ---
 
 **文档路径**: `/docs/api/supabase-api.md`
-**最后更新**: 2026-11-25
-**版本**: v4.4.13
+**最后更新**: 2026-12-30
+**版本**: v4.4.16

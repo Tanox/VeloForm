@@ -1,12 +1,12 @@
 # 组件设计规范
 
 > **路径**: `/docs/architecture/component-design.md`  
-> **版本**: v4.4.7  
-> **更新日期**: 2026-06-01
+> **版本**: v4.4.16  
+> **更新日期**: 2026-12-30
 
 ## 概述
 
-本文档定义 Veloform 项目的组件设计原则、命名规范、Props 模式和状态管理策略。Veloform 采用 Next.js App Router 架构，使用 React Server Components 和 Client Components 分离策略。状态管理通过 **Zustand Store** 集中处理。
+本文档定义 Veloform 项目的组件设计原则、命名规范、Props 模式和状态管理策略。Veloform 采用 Next.js App Router 架构，页面组件目前均为 Client Components（`'use client'`），`src/app/layout.tsx` 承担服务端元数据输出。状态管理通过 **Zustand Store** 集中处理。
 
 ---
 
@@ -22,7 +22,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useConfigStore } from '@/lib/store';
+import { useConfigStore } from '@/lib/stores/config-store';
 import { useTranslation } from '@/lib/i18n';
 
 export function Navbar() {
@@ -96,14 +96,12 @@ export default function Home() {
 
 ```
 components/
-├── layout/           # 布局组件
-│   └── Navbar.tsx
-├── configurator/     # 配置器相关组件
-│   ├── BuildList.tsx
-│   └── BikeTypeSelector.tsx
-└── ui/               # 通用 UI 组件
-    ├── Button.tsx
-    └── Card.tsx
+├── layout/           # Navbar（+ MobileMenu / NavLinks）、Footer、AuthModal、LanguageToggle、SyncProvider、ClientErrorBoundary
+├── configurator/     # BuildList、BikeTypeSelector、ComponentSelector、SummaryPanel、ShareModal、VersionHistory、ComparePanel、CostBreakdownChart 等
+├── onboarding/       # OnboardingGuide 及步骤子组件
+├── sections/         # Hero、Features、Pricing、PlanCard、Cta
+├── delight/          # DelightLayer、DelightToast
+└── ui/               # 基础 UI 组件（button、card、dialog、dropdown-menu/、select/、Modal、ThemeToggle 等）
 ```
 
 ---
@@ -192,21 +190,30 @@ export function ComponentSelector({ onSelect, onClose }: ComponentSelectorProps)
 
 ```typescript
 import { useEffect, useState } from 'react';
+import { useUserStore } from '@/lib/stores/user-store';
+import { loadConfigurationsFromSupabase } from '@/lib/supabase-service';
+import { configLogger } from '@/lib/logger';
+import type { Configuration } from '@/types';
 
 export function Configurator() {
   const [configs, setConfigs] = useState<Configuration[]>([]);
-  const isLoggedIn = useConfigStore((state) => state.isLoggedIn);
+  const userId = useUserStore((state) => state.userId);
 
-  // 组件挂载时加载数据
+  // 登录后加载云端配置；组件卸载时忽略过期响应
   useEffect(() => {
-    if (isLoggedIn) {
-      const fetchConfigs = async () => {
-        const data = await fetchUserConfigs();
-        setConfigs(data);
-      };
-      fetchConfigs();
-    }
-  }, [isLoggedIn]); // 依赖变化时重新执行
+    if (!userId) return;
+    let cancelled = false;
+    loadConfigurationsFromSupabase(userId)
+      .then((data) => {
+        if (!cancelled) setConfigs(data);
+      })
+      .catch((error) => {
+        configLogger.error('Failed to load configurations:', error);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
 
   return <div>{/* ... */}</div>;
 }
@@ -482,26 +489,29 @@ export function FadeInCard({ children }) {
 
 | 组件     | 类型   | 路径                 | 职责                               | 状态来源                         |
 | -------- | ------ | -------------------- | ---------------------------------- | -------------------------------- |
-| `Navbar` | Client | `components/layout/` | 导航栏（Logo、主题切换、语言切换） | `useConfigStore`, `useAuthStore` |
+| `Navbar` | Client | `components/layout/` | 导航栏（Logo、主题切换、语言切换） | `useUserStore`（登录态）、本地状态 |
 
 ### UI 模块组件
 
-| 组件              | 类型   | 路径             | 职责            | Props                                    |
-| ----------------- | ------ | ---------------- | --------------- | ---------------------------------------- |
-| `Button`          | Shared | `components/ui/` | 按钮组件        | `variant`, `size`, `children`, `onClick` |
-| `Card`            | Shared | `components/ui/` | 卡片容器        | `children`, `className`                  |
-| `Modal`           | Client | `components/ui/` | 模态框基础组件  | `isOpen`, `onClose`, `children`, `title` |
-| `Toast`           | Client | `components/ui/` | Toast 通知容器  | —                                        |
-| `ThemeToggle`     | Client | `components/ui/` | 主题切换按钮    | —                                        |
-| `OnboardingGuide` | Client | `components/ui/` | 新手引导组件    | Local state                              |
-| `SupportModal`    | Client | `components/ui/` | 支持/帮助模态框 | `isOpen`, `onClose`                      |
-| `ErrorBoundary`   | Shared | `components/ui/` | 错误边界组件    | `children`                               |
+| 组件              | 类型   | 路径                      | 职责            | Props                                    |
+| ----------------- | ------ | ------------------------- | --------------- | ---------------------------------------- |
+| `Button`          | Shared | `components/ui/`          | 按钮组件        | `variant`, `size`, `children`, `onClick` |
+| `Card`            | Shared | `components/ui/`          | 卡片容器        | `children`, `className`                  |
+| `Modal`           | Client | `components/ui/`          | 模态框基础组件  | `isOpen`, `onClose`, `children`, `title` |
+| `ThemeToggle`     | Client | `components/ui/`          | 主题切换按钮    | —                                        |
+| `OnboardingGuide` | Client | `components/onboarding/`  | 新手引导组件    | Local state                              |
+| `SupportModal`    | Client | `components/ui/`          | 支持/帮助模态框 | `isOpen`, `onClose`                      |
+| `ErrorBoundary`   | Client | `components/ui/`          | 错误边界组件（`error-boundary.tsx`） | `children`；另有 `components/layout/ClientErrorBoundary.tsx` 包裹应用 |
+| `SectionSkeleton` | Shared | `components/ui/`          | 区块骨架屏      | 见组件定义                               |
+| `AsyncBoundary`   | Client | `components/ui/`          | 异步边界        | 见组件定义                               |
+
+> Toast 通知由 `sonner` 的 `<Toaster />` 在 `src/app/layout.tsx` 中统一挂载，不再维护独立的 `components/ui/Toast` 组件。
 
 **说明**：
 
 - **Client 组件**：使用 `'use client'` 指令，包含状态管理和交互逻辑
 - **Shared 组件**：纯展示组件或工具组件，可用于 Server 和 Client 组件中
-- **状态管理**：业务组件通过 Zustand stores (`useConfigStore`, `useAuthStore`) 读取/更新全局状态
+- **状态管理**：业务组件通过 Zustand stores（`useConfigStore`、`useCompareStore`、`useUserStore`、`useConfigUIStore`）读取/更新全局状态
 - **Props 传递**：部分组件接收 props，但大多数直接从 store 读取状态
 
 ---
@@ -516,5 +526,5 @@ export function FadeInCard({ children }) {
 ---
 
 **文档路径**: `/docs/architecture/component-design.md`  
-**最后更新**: 2026-06-01  
-**版本**: v4.4.7
+**最后更新**: 2026-12-30  
+**版本**: v4.4.16

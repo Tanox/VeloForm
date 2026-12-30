@@ -1,12 +1,12 @@
 # 优化建议与未来展望
 
 > **路径**: `/docs/optimization/improvements.md`
-> **版本**: v4.4.13
-> **更新日期**: 2026-11-25
+> **版本**: v4.4.16
+> **更新日期**: 2026-12-30
 
 ## 概述
 
-本文档汇总基于当前代码（v4.4.13）在**代码实现、架构设计、性能优化、用户体验**四方面的评估结论。每条建议统一包含：问题背景、实施方案（技术选型与步骤）、预期效果（量化优先）、实施优先级。
+本文档汇总基于当前代码（v4.4.16）在**代码实现、架构设计、性能优化、用户体验**四方面的评估结论。每条建议统一包含：问题背景、实施方案（技术选型与步骤）、预期效果（量化优先）、实施优先级。部分建议的背景已按当前实现更新，历史评估结论保留供追溯。
 
 优先级定义：**P0** 阻断 / 安全 / 数据丢失；**P1** 高收益，本迭代；**P2** 中收益，计划迭代；**P3** 低收益，长期。
 
@@ -18,30 +18,29 @@
 
 ### OPT-01 首屏真正的代码分包 `[P1]`
 
-- **问题背景**：`src/app/page.tsx:4-18` 静态导入全部区块并用 `<Suspense>` 包裹，不产生分包；`src/lib/lazy.tsx` 的 7 个 `Lazy*` 导出 0 引用（子代理引用检索确证）。首屏需下载配置器、图表、弹窗等全部组件代码。
+- **问题背景**：`src/lib/lazy.tsx` 死代码已移除，`src/app/page.tsx` 已将 `Pricing`、`Cta`、`RecommendedConfigs` 改为 `next/dynamic` 动态导入；但 `CostBreakdownChart`、`ComponentDetailModal`、`ShareModal`、`VersionHistory` 等仍随主包静态引入，存在进一步分包空间。
 - **实施方案**：
-  1. 删除 `lib/lazy.tsx` 死代码；
-  2. 对非首屏区块（`CostBreakdownChart`、`ComponentDetailModal`、`ShareModal`、`VersionHistory`）改用 `next/dynamic(..., { ssr: false, loading: ... })`；
-  3. 首屏仅保留 `Hero`、`BikeTypeSelector`、`BuildList`、`SummaryPanel`；
-  4. 用 `npm run build:tmp` 对比构建产物中 `app/page-*.js` 体积。
+  1. 对非首屏区块（`CostBreakdownChart`、`ComponentDetailModal`、`ShareModal`、`VersionHistory`）评估并改用 `next/dynamic(..., { ssr: false, loading: ... })`；
+  2. 首屏仅保留 `Hero`、`BikeTypeSelector`、`BuildList`、`SummaryPanel`；
+  3. 用 `npm run build` / `npm run build:tmp` 对比构建产物的首屏 chunk 体积。
 - **预期效果**：首屏主 chunk 减少约 30–45%（以构建报告为准），LCP 目标 <2.5s（4G / 中端机）。
 - **风险**：动态加载区块需保留骨架屏，避免布局抖动（CLS）。
 
 ### OPT-02 样式分片按路由加载 `[P2]`
 
-- **问题背景**：`src/app/styles/` 8 个分片共约 4.2k 行，全部由 `globals.css` 无条件导入；`ui.css` 单文件约 1.8k 行，包含首页并不使用的弹窗 / 图表样式。
+- **问题背景**：`src/app/styles/` 现有 4 个目录共 35 个分片（`design-system` 15、`preflight` 4、`tokens` 1、`utilities` 15），全部由 `globals.css` 无条件导入；弹窗、图表、配置库等非首屏样式仍在全局入口中。
 - **实施方案**：
   1. 保持 `scripts/split-styles.mjs` 生成机制不变；
-  2. 将 `modal.css`、`chart.css`、`library.css`、`guide.css` 从全局入口移到对应组件的 CSS Module 或 `next/dynamic` 区块旁；
-  3. 用 `split-styles` 重新生成并确认 `globals.css` 仅含 tokens / base / utilities。
-- **预期效果**：首屏 CSS 减少约 40%（约数百 KB 未压缩），样式重算范围缩小；保持 `format:check` 与构建门禁绿。
+  2. 评估将弹窗 / 图表 / 配置库等非首屏样式从全局入口迁移到对应组件的 CSS Module 或 `next/dynamic` 区块旁；
+  3. 用 `npm run split:styles` 重新生成并确认全局入口仅含 tokens / base / utilities。
+- **预期效果**：首屏 CSS 减少（以构建产物为准），样式重算范围缩小；保持 `format:check` 与构建门禁绿。
 
 ### OPT-03 动画与图标按需引入 `[P2]`
 
-- **问题背景**：`framer-motion` 在 30+ 文件静态引入，装饰性动效（`DelightLayer`、`OnboardingGuide`、卡片入场）在首屏执行；`lucide-react` 具名导入已可 tree-shake，但部分组件在非首屏区块。
+- **问题背景**：`framer-motion` 在 30+ 文件静态引入，装饰性动效（`DelightLayer`、`OnboardingGuide`、卡片入场）在首屏执行；`lucide-react` 具名导入已可 tree-shake，但部分组件在非首屏区块。`Hero`、`Footer`、`Cta`、`Features`、`DelightLayer`、`DelightToast` 已接入 `useClientReducedMotion()`。
 - **实施方案**：
   1. 装饰性动效组件用 `next/dynamic` 延迟到首屏交互后加载；
-  2. 尊重 `prefers-reduced-motion`，在 `useReducedMotion` 为 true 时跳过入场动画；
+  2. 继续将剩余入场动画接入 `useClientReducedMotion()`（SSR 安全的 `useReducedMotion` 封装），为 true 时跳过动画；
   3. 页面切换动画改用 CSS transition 替代 JS 动画。
 - **预期效果**：首屏 JS 减少约 10–15%，INP 目标 <200ms；低性能设备动画卡顿减少。
 
@@ -69,7 +68,7 @@
 
 ### OPT-06 持久化 store 增加版本迁移 `[P2]`
 
-- **问题背景**：4 个 `persist` store（`config` / `compare` / `user` / onboarding）未声明 `version` / `migrate`；字段变更（如新增 `estimatedWeight`）会导致旧数据缺字段，虽有格式化兜底但语义不完整。
+- **问题背景**：4 个 `persist` store（`config` / `compare` / `user` / `config-ui`）均未声明 `version` / `migrate`；字段变更（如新增 `estimatedWeight`）会导致旧数据缺字段，虽有格式化兜底但语义不完整。（新手引导不是 persist store，而是独立 localStorage 键 `veloform_onboarding_v2`。）
 - **实施方案**：
   1. 每个 persist store 增加 `version: N` 与 `migrate(persisted, version)`；
   2. 对 `myConfigs[]` 旧记录补默认值与字段裁剪；
@@ -100,10 +99,10 @@
 
 ### OPT-09 数据层错误分支回归测试 `[P1]`
 
-- **问题背景**：`supabase-service.test.ts` 全 mock，以下关键分支无测试：update 影响 0 行、403/42501、401/PGRST301、删除失败、合并时同 id 新旧冲突；这些正是历史上造成静默数据丢失的路径。
+- **问题背景**：`config-sync.test.ts` 已覆盖本地独有 / 远端独有 / 同 id 新旧冲突 / 时间戳相同；但 `supabase-service.test.ts` 仍全 mock，以下关键分支缺少直接用例：update 影响 0 行、403/42501、401/PGRST301、删除失败。这些正是历史上造成静默数据丢失的路径。
 - **实施方案**：
-  1. 用 `Result` 返回后为每种错误码写单测；
-  2. 增加 `config-sync.test.ts` 覆盖本地独有 / 远端独有 / 同 id 冲突 / 时间戳相同；
+  1. 为 `supabase-service.ts` 的每种错误分支补充单测（含 update 0 行抛错、删除失败、权限错误码）；
+  2. 如引入 `Result` 返回类型，同步补对应错误码单测；
   3. 增加一条针对测试库（非生产）的集成用例验证 RLS 越权失败。
 - **预期效果**：数据层分支覆盖率 ≥85%；权限回归 0 漏检。
 
@@ -156,5 +155,5 @@
 ---
 
 **文档路径**: `/docs/optimization/improvements.md`
-**最后更新**: 2026-11-25
-**版本**: v4.4.13
+**最后更新**: 2026-12-30
+**版本**: v4.4.16

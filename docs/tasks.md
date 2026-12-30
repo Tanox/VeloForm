@@ -1,10 +1,10 @@
 # Veloform 任务清单（进行中 / 待办）
 
 > **派生来源**：`docs/design/design-review.md`（P0–P3 优化建议）+ OpenSpec 规范对齐 + 2026-11-08 全面代码审查 + 2026-11-11 门禁基线 + 2026-11-25 文档体系完善与代码 / 架构 / 性能 / UX 评估
-> **最后更新**：2026-11-25
-> **本次更新时间戳**：2026-11-25T00:00:00+08:00（文档体系完善与优化建议登记）
+> **最后更新**：2026-12-30
+> **本次更新时间戳**：2026-12-30T00:00:00+08:00（文档准确性专项审计）
 > **建档时间戳**：2026-11-11T13:55:32+08:00（归档 / 优先级与状态重排）
-> **当前版本**：v4.4.15
+> **当前版本**：v4.4.16
 > **说明**：本清单为项目唯一任务来源；已完成任务的交付明细统一归档至 [`tasks-done.md`](./tasks-done.md)。优化项详细方案见 [`optimization/improvements.md`](./optimization/improvements.md)。
 
 ## 优先级约定
@@ -119,3 +119,4 @@
 
 - **2026-11-25（v4.4.13）文档体系完善**：新增 6 份文档、重写环境配置、完善项目概述；同步开展代码 / 架构 / 性能 / UX 评估，形成 12 条标准化优化建议；未完成任务、待验证细节与优化项统一登记至本文件（DOC / VERIFY / OPT / V 系列），责任人以角色占位并注明指派任务 VERIFY-06。
 - **2026-11-25（v4.4.13）文档准确性复核**：修正 OpenAPI 3.1 中 delete 接口 path 参数误用与 token 路径 query 字符串；按分支清理结果把部署文档中的 `develop` 更新为 `dev`；核验 43 个 .md 文件链接 0 断链；登记 VERIFY-07（CI 触发分支待同步）；DOC-03 完成、VERIFY-01 已核验。
+- **2026-12-30（v4.4.16）文档准确性专项审计（DOC-11）**：按当前代码逐份核实并重写 README / README_EN / SPEC / 架构（overview、state-management、data-flow、component-design、component-patterns）/ 数据模型 / 测试 / CI/CD / 安全 / 性能文档，清除 Firebase、Angular、vite.config.ts、useAuthStore、lazy.tsx 等历史残留；修正 i18n 目录结构（`locales/` + `schema/`）、GA4 已接入但 Google 登录未接入 UI、环境变量读取范围、组件清单与优化建议背景；版本全链路同步至 v4.4.16，明细归档至 `tasks-done.md`。

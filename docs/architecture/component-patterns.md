@@ -1,7 +1,9 @@
 # React 组件设计模式规范
 
-**版本**: v4.4.7  
-**日期**: 2026-05-26  
+> **路径**: `/docs/architecture/component-patterns.md`  
+> **版本**: v4.4.16  
+> **更新日期**: 2026-12-30
+
 **项目**: Veloform
 
 ---
@@ -50,7 +52,7 @@ Veloform 的组件按照职责范围分为三个类别：
 ### 3.1 文件命名
 
 - **组件文件**: 使用 kebab-case，例如 `build-list.tsx`、`component-selector.tsx`
-- **工具文件**: 使用 kebab-case，例如 `firebase-service.ts`、`utils.ts`
+- **工具文件**: 使用 kebab-case，例如 `supabase-service.ts`、`config-service.ts`、`utils.ts`
 - **类型文件**: 使用 kebab-case，例如 `index.ts`
 
 ### 3.2 组件命名
@@ -236,19 +238,16 @@ export const useConfigStore = create<ConfigState>()(
 ### 6.3 组件中使用 Store
 
 ```typescript
-import { useConfigStore } from '@/lib/store';
+import { useComponents } from '@/lib/stores';
+import { useConfigStore } from '@/lib/stores/config-store';
 
 export function BuildList() {
-  const { selectedComponents, removeComponent } = useConfigStore();
+  const components = useComponents();
 
   return (
     <div className="build-list">
-      {selectedComponents.map((component) => (
-        <BuildListItem
-          key={component.id}
-          component={component}
-          onRemove={() => removeComponent(component.id)}
-        />
+      {components.map((component) => (
+        <BuildListItem key={component.category} component={component} />
       ))}
     </div>
   );
@@ -275,46 +274,52 @@ export function BuildList() {
 | 使用浏览器 API   | `window`, `document`, `localStorage` |
 | 使用动画库       | Framer Motion, React Spring          |
 | 使用状态管理     | Zustand store                        |
-| 使用客户端库     | Firebase SDK（部分场景）             |
+| 使用客户端库     | `@supabase/supabase-js`、`next-themes`  |
 
-### 7.2 服务端组件优先原则
+### 7.2 服务端 / 客户端组件边界
 
-遵循 Next.js App Router 的最佳实践，优先使用服务端组件：
+遵循 Next.js App Router 的最佳实践；**当前项目现状**是所有页面组件均为客户端组件（`'use client'`），静态元数据由 `src/app/layout.tsx` 在服务端输出。后续如引入服务端组件，应遵循：
 
-- 页面组件默认是服务端组件
-- 仅在需要交互时添加 `'use client'`
-- 可以通过 props 从服务端组件向客户端组件传递数据
+- 纯展示、无交互的静态内容优先保留为服务端组件
+- 需要状态、事件或浏览器 API 的组件才添加 `'use client'`
+- 服务端组件只能通过 props 向客户端组件传递可序列化数据
+- 页面中非首屏的客户端区块用 `next/dynamic` 按需加载
 
 ### 7.3 组件边界划分示例
 
-```typescript
-// src/components/configurator/build-list.tsx
+```tsx
+// src/components/configurator/BuildList.tsx
 'use client';
 
 import { motion } from 'framer-motion';
-import { useConfigStore } from '@/lib/store';
+import { useComponents } from '@/lib/stores';
 
 export function BuildList() {
-  // 客户端逻辑
+  const components = useComponents();
+  // 客户端交互逻辑
 }
 ```
 
-```typescript
-// src/app/page.tsx
-import { BuildList } from '@/components/configurator/build-list';
-import { getServerComponents } from '@/lib/firebase-service';
+```tsx
+// src/app/page.tsx（客户端页面，按需动态导入非首屏区块）
+'use client';
 
-export default async function ConfiguratorPage() {
-  // 服务端数据获取
-  const components = await getServerComponents();
+import dynamic from 'next/dynamic';
+import { BuildList } from '@/components/configurator/BuildList';
 
+const Pricing = dynamic(() => import('@/components/sections/Pricing').then((m) => m.Pricing));
+
+export default function HomePage() {
   return (
     <main>
-      <BuildList initialComponents={components} />
+      <BuildList />
+      <Pricing />
     </main>
   );
 }
 ```
+
+> 现状说明：当前 `src/app/` 下页面组件均声明 `'use client'`，项目无 API 路由与 Server Actions；组件数据来自 `src/lib/constants/defaults.ts` 与 `src/lib/data/` 的静态模块，无需服务端取数。
 
 ## 8. Tailwind CSS 使用规范
 
@@ -367,7 +372,7 @@ export function Navbar() {
 
 ### 8.4 自定义配置
 
-在 `tailwind.config.ts` 中扩展主题：
+在 `tailwind.config.mjs` 中扩展主题：
 
 ```typescript
 import type { Config } from 'tailwindcss';

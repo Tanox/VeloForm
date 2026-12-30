@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 | 版本   | 新增                                                         | 修改                                              | 修复                                               |
 | :----- | :----------------------------------------------------------- | :------------------------------------------------ | :------------------------------------------------- |
+| 4.4.16 | 文档准确性专项审计（DOC-11）                                 | README / SPEC / 架构 / 数据 / 测试 / CI / 安全 / 性能 / 用户文档按当前实现重写与修正 | 修正 i18n 目录、GA4、环境变量与组件清单等过时描述；版本全链路同步                                                 |
 | 4.4.15 | —                                                            | 数据模型文档统一为 Supabase 语义                  | CI 触发分支 `develop` → `dev`；Firestore 残留清理   |
 | 4.4.14 | README 操作步骤与 FAQ 速查；记忆架构 / 限制 / 待办；变更速查 | 版本全链路同步；文档交叉引用对齐                  | 记忆版本漂移（v4.4.12 → v4.4.14）；README 更新日期 |
 | 4.4.13 | 六大文档模块；12 条标准化优化建议                            | 环境配置重写；SPEC 概述与选型理由完善             | OpenAPI 参数规范；部署文档分支名                   |
@@ -20,6 +21,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | 4.4.9  | 认证入口；分享链接消费端                                     | 云端同步改为按 `updatedAt` 合并；推荐配置派生总价 | 保存校验误拒、SQL 迁移精度、图片组件构建阻断       |
 
 ---
+
+## [4.4.16] - 2026-12-30
+
+### 文档
+
+- 文档准确性专项审计（DOC-11）：对照当前实现逐份核实并修正，版本全链路同步至 v4.4.16。
+- 重写 `README.md` / `README_EN.md`：功能清单、技术栈、目录结构、脚本、环境变量、i18n（含 `locales/` 与 `schema/` 真实结构）、FAQ 与许可证说明。
+- 重写 `docs/architecture/overview.md`、`state-management.md`、`data-flow.md`、`component-design.md`、`component-patterns.md`：统一为当前四 store（config / compare / user / config-ui）与 Supabase 数据流，清除 Firebase / useAuthStore / useToastStore / lazy.tsx 等历史描述。
+- 重写 `docs/development/testing.md` 与 `ci-cd.md`：按 `vitest.config.ts` 与 `.github/workflows/ci.yml` 现状描述测试口径、覆盖率阈值、三 job 流水线与 Vercel 配置。
+- 重写 `docs/security/security-guidelines.md` 与 `docs/performance/optimization.md`：对齐 middleware 实际 CSP / 安全头、RLS 策略、已落地优化与待优化项。
+- 修正 `docs/SPEC.md`、`docs/api/data-models.md`、`docs/api/supabase-api.md`、`docs/deployment/*`、`docs/product/feature-modules.md`、`docs/development/i18n-guidelines.md`、`docs/optimization/improvements.md`、`docs/user/*` 等：i18n 目录结构、GA4 已接入、Google 登录未接入 UI、环境变量读取范围、组件与样式分片现状、优化项背景。
+- 同步 `docs/tasks.md` / `docs/tasks-done.md`（DOC-11 归档）与 `.codebuddy/memory/MEMORY.md`（版本、GA4 / 认证事实、移除已完成限制与待办）。
+
+### 修改
+
+- 版本展示位 bump 至 v4.4.16（`package.json` / `package-lock.json` / `src/lib/constants/app.ts` / README / README_EN / SPEC / 规范与专题文档 / prototype / CHANGELOG）。
 
 ## [4.4.15] - 2026-12-16
 
