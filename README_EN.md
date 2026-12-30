@@ -79,7 +79,7 @@ src/
 │   ├── hooks/                        # useKeyboardShortcuts / use-shared-config / use-client-reduced-motion
 │   ├── constants/                    # app.ts (constants & version) / defaults.ts (default builds per bike type)
 │   ├── data/                         # component-alternatives.ts + component-details/
-│   ├── i18n/                         # index.ts + en.ts / zh-CN.ts / ja.ts / types.ts
+│   ├── i18n/                         # index.ts + en/zh-CN/ja aggregators + locales/{en,zh-CN,ja}/* + schema/* + types.ts
 │   ├── auth.ts / auth-validators.ts  # Supabase Auth wrapper and input validation
 │   ├── supabase.ts / supabase-service.ts # Client (safe fallback) and CRUD for configurations
 │   ├── config-service.ts             # Save / delete / share / export orchestration
@@ -130,7 +130,7 @@ For detailed development guidelines, see [docs/PROJECT_GUIDELINES.md](docs/PROJE
    # Edit .env and fill in your Supabase URL and anon key
    ```
 
-   Required variables are `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`; leaving placeholders makes the app fall back to local-only mode. `APP_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `NEXT_PUBLIC_GA_MEASUREMENT_ID` in `.env.example` are optional / reserved and not read by current code — see [Environment Configuration](./docs/deployment/environments.md).
+   Required variables are `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`; leaving placeholders makes the app fall back to local-only mode. `APP_URL` and `SUPABASE_SERVICE_ROLE_KEY` in `.env.example` are reserved and not read by current code; `NEXT_PUBLIC_GA_MEASUREMENT_ID` is optional and only loads GA4 in production via `src/components/google-analytics.tsx` when the ID is valid — see [Environment Configuration](./docs/deployment/environments.md).
 
 4. **Start development server**:
 

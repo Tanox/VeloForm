@@ -99,7 +99,7 @@ src/
 │   └── ui/                        # 基础 UI 组件（含 dropdown-menu/、select/ 子目录）
 │
 ├── lib/                           # 核心功能
-│   ├── i18n/                      # index.ts + en.ts / zh-CN.ts / ja.ts / types.ts
+│   ├── i18n/                      # index.ts + en/zh-CN/ja.ts 聚合器 + locales/{en,zh-CN,ja}/* + schema/* + types.ts
 │   ├── data/                      # component-details/ + component-alternatives.ts
 │   ├── constants/                 # app.ts / defaults.ts / index.ts
 │   ├── stores/                    # config-store / config-ui-store / compare-store / user-store

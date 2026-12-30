@@ -1,740 +1,120 @@
-# 测试规范 (v4.4.12)
-
-> **说明**：E2E / Playwright 章节为可选规范示例，当前以 Vitest 单元测试与 CI 门禁为准；评估结论见 [`../tasks.md`](../tasks.md)。
-
-## 概述
-
-本文档定义 Veloform 项目的测试策略、测试框架使用方法和质量标准，适用于 Next.js/React 技术栈。
-
----
-
-## 测试金字塔
-
-```
-        /\
-       /  \
-      / E2E \         ~10% - Critical user journeys
-     /______\
-    /        \
-   /Integration\      ~20% - Service integration, component interaction
-  /______________\
- /                \
-/    Unit Tests    \   ~70% - Components, services, utilities
-/____________________\
-```
-
-**目标分布**：
-
-- **单元测试**: 70% - 快速、隔离、可重复
-- **集成测试**: 20% - 验证组件/服务协作
-- **E2E 测试**: 10% - 关键用户流程
-
----
-
-## 测试框架
-
-### Vitest 配置
-
-**测试运行器**: Vitest ^2.0.0
-
-**依赖包**:
-
-- `vitest` - 测试运行器
-- `@testing-library/react` - React 组件测试
-- `@testing-library/jest-dom` - DOM 断言
-- `jsdom` - DOM 环境
-
-**配置文件**: `vite.config.ts`
-
-```typescript
-// vitest.config.ts
-import { defineConfig } from 'vitest/config';
-
-export default defineConfig({
-  test: {
-    globals: true,
-    environment: 'jsdom',
-    setupFiles: ['./src/test-setup.ts'],
-    include: ['src/**/*.{test,spec}.{js,ts}'],
-    coverage: {
-      provider: 'v8',
-      reporter: ['text', 'json', 'html'],
-      thresholds: {
-        statements: 80,
-        branches: 75,
-        functions: 85,
-        lines: 80,
-      },
-    },
-  },
-});
-```
-
-**测试设置文件** `src/test-setup.ts`:
-
-```typescript
-import '@testing-library/jest-dom';
-import { cleanup } from '@testing-library/react';
-import { afterEach } from 'vitest';
-
-afterEach(() => {
-  cleanup();
-});
-```
-
----
-
-## 单元测试规范
-
-### 1. 组件测试
-
-**使用 React Testing Library**
-
-```typescript
-// components/BuildList/BuildList.test.tsx
-import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
-import { BuildList } from './BuildList';
-import type { ConfigComponent } from '@/types';
-
-const mockComponents: ConfigComponent[] = [
-  {
-    id: 'frame_road_sl8',
-    category: 'Frame',
-    name: 'S-Works Tarmac SL8',
-    price: 3500,
-    weight: 795
-  }
-];
-
-describe('BuildList', () => {
-  it('should create', () => {
-    const { container } = render(<BuildList components={mockComponents} />);
-    expect(container).toBeTruthy();
-  });
-
-  it('should display component count', () => {
-    render(<BuildList components={mockComponents} />);
-    const countElement = screen.getByTestId('component-count');
-    expect(countElement).toHaveTextContent('1');
-  });
-
-  it('should calculate total cost correctly', () => {
-    render(<BuildList components={mockComponents} />);
-    const totalCostElement = screen.getByTestId('total-cost');
-    expect(totalCostElement).toHaveTextContent('$3,500');
-  });
-
-  it('should call onSync when save button is clicked', async () => {
-    const onSync = vi.fn();
-    render(<BuildList components={mockComponents} onSync={onSync} />);
-
-    const saveButton = screen.getByRole('button', { name: /save/i });
-    fireEvent.click(saveButton);
-
-    expect(onSync).toHaveBeenCalledTimes(1);
-  });
-
-  it('should show loading state when isSaving is true', () => {
-    render(<BuildList components={mockComponents} isSaving={true} />);
-    const spinner = screen.getByTestId('loading-spinner');
-    expect(spinner).toBeInTheDocument();
-  });
-});
-```
-
-**数据测试 ID 规范**:
-
-```tsx
-// 推荐在组件中使用 data-testid
-<div data-testid="component-count">{components.length}</div>
-<button data-testid="save-btn">Save</button>
-<span data-testid="total-cost">${total}</span>
-```
-
-**测试要点**：
-
-- ✅ 组件能否成功渲染
-- ✅ Props 数据正确显示
-- ✅ 回调函数正确触发
-- ✅ 计算逻辑正确
-- ✅ UI 状态切换（loading、error 等）
-- ✅ 用户交互响应
-
----
-
-### 2. Hooks 测试
-
-**使用 @testing-library/react 的 renderHook**
-
-```typescript
-// hooks/useBuildTotal.test.ts
-import { renderHook, act } from '@testing-library/react';
-import { describe, it, expect } from 'vitest';
-import { useBuildTotal } from './useBuildTotal';
-
-describe('useBuildTotal', () => {
-  it('should calculate initial total as 0', () => {
-    const { result } = renderHook(() => useBuildTotal([]));
-    expect(result.current.total).toBe(0);
-  });
-
-  it('should calculate total from components', () => {
-    const components = [
-      { price: 1000, weight: 800 },
-      { price: 500, weight: 400 },
-    ];
-
-    const { result } = renderHook(() => useBuildTotal(components));
-    expect(result.current.total).toBe(1500);
-  });
-
-  it('should update when components change', () => {
-    const { result, rerender } = renderHook(({ components }) => useBuildTotal(components), {
-      initialProps: { components: [] },
-    });
-
-    expect(result.current.total).toBe(0);
-
-    rerender({ components: [{ price: 1000, weight: 800 }] });
-    expect(result.current.total).toBe(1000);
-  });
-});
-```
-
----
-
-### 3. 服务/工具函数测试
-
-**纯函数测试（推荐）**
-
-```typescript
-// utils/validation.test.ts
-import { describe, it, expect } from 'vitest';
-import { validateConfiguration } from './validation';
-import type { BikeConfiguration } from '@/types';
-
-describe('validateConfiguration', () => {
-  it('should accept valid configuration', () => {
-    const config: BikeConfiguration = {
-      bikeType: 'Road',
-      name: 'Test Bike',
-      components: [],
-      totalCost: 1000,
-      estimatedWeight: 7.5,
-    };
-
-    const result = validateConfiguration(config);
-    expect(result.valid).toBe(true);
-    expect(result.errors).toEqual([]);
-  });
-
-  it('should reject empty name', () => {
-    const config: BikeConfiguration = {
-      bikeType: 'Road',
-      name: '',
-      components: [],
-      totalCost: 1000,
-      estimatedWeight: 7.5,
-    };
-
-    const result = validateConfiguration(config);
-    expect(result.valid).toBe(false);
-    expect(result.errors).toContain('Name is required');
-  });
-
-  it('should reject invalid bike type', () => {
-    const config: BikeConfiguration = {
-      bikeType: 'Invalid',
-      name: 'Test',
-      components: [],
-      totalCost: 1000,
-      estimatedWeight: 7.5,
-    };
-
-    const result = validateConfiguration(config);
-    expect(result.valid).toBe(false);
-    expect(result.errors).toContain('Invalid bike type');
-  });
-
-  it('should reject too many components', () => {
-    const config: BikeConfiguration = {
-      bikeType: 'Road',
-      name: 'Test',
-      components: Array(51).fill({ id: '1' } as any),
-      totalCost: 1000,
-      estimatedWeight: 7.5,
-    };
-
-    const result = validateConfiguration(config);
-    expect(result.valid).toBe(false);
-    expect(result.errors).toContain('Maximum 50 components allowed');
-  });
-});
-```
-
-**权重计算测试**:
-
-```typescript
-// utils/weight.test.ts
-import { describe, it, expect } from 'vitest';
-import { calculateWeight } from './weight';
-
-describe('calculateWeight', () => {
-  it('should calculate weight with components', () => {
-    const components = [{ weight: 1520 }, { weight: 1370 }];
-
-    const weight = calculateWeight(components, 'Road');
-    expect(weight).toBeCloseTo(3.79);
-  });
-
-  it('should use correct base weight for MTB', () => {
-    const weight = calculateWeight([], 'MTB');
-    expect(weight).toBe(1.8);
-  });
-
-  it('should use correct base weight for Fold', () => {
-    const weight = calculateWeight([], 'Fold');
-    expect(weight).toBe(2.0);
-  });
-});
-```
-
----
-
-## Jest Mock 策略
-
-### 1. Mock Firebase/外部 SDK
-
-```typescript
-// mocks/firebase.ts
-export const mockFirebaseAuth = {
-  currentUser: null,
-  onAuthStateChanged: vi.fn((callback) => {
-    callback(null);
-    return vi.fn();
-  }),
-  signInWithPopup: vi.fn(),
-  signOut: vi.fn(),
-};
-
-export const mockFirebaseFirestore = {
-  getFirestore: vi.fn(() => ({})),
-  collection: vi.fn(() => ({
-    addDoc: vi.fn(),
-    getDocs: vi.fn(),
-  })),
-  doc: vi.fn(),
-};
-
-vi.mock('@/lib/firebase', () => ({
-  auth: mockFirebaseAuth,
-  db: mockFirebaseFirestore,
-  googleProvider: {},
-}));
-```
-
-**在测试中使用**:
-
-```typescript
-// services/auth.test.ts
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
-import { useAuth } from './useAuth';
-import * as firebase from '@/lib/firebase';
-
-vi.mock('@/lib/firebase');
-
-describe('useAuth', () => {
+# 测试指南
+
+> **路径**: `/docs/development/testing.md`
+> **版本**: v4.4.16
+> **更新日期**: 2026-12-30
+
+## 测试栈
+
+| 工具 | 版本 | 用途 |
+|---|---|---|
+| Vitest | ^3.2.0 | 测试运行器（`vitest run`） |
+| @vitest/coverage-v8 | ^3.2.0 | V8 覆盖率统计与阈值门禁 |
+| jsdom | ^24.0.0 | 浏览器 DOM 环境 |
+| @testing-library/react | ^14.2.0 | 组件测试 |
+| @testing-library/jest-dom | ^6.4.0 | DOM 断言匹配器 |
+| @vitejs/plugin-react | ^4.2.1 | JSX 转换 |
+
+## 配置现状（`vitest.config.ts`）
+
+配置文件位于仓库**根目录的 `vitest.config.ts`**（不是 `vite.config.ts`），要点：
+
+| 配置项 | 值 | 说明 |
+|---|---|---|
+| `environment` | `jsdom` | 提供 DOM / 浏览器 API 模拟 |
+| `pool` | `forks` | Windows 下 threads 池不稳定，改用进程池 |
+| `globals` | `true` | 可直接使用 `describe` / `it` / `expect` |
+| `setupFiles` | `./vitest.setup.ts` | 引入 `@testing-library/jest-dom`，并在 jsdom 缺失时注入内存版 `localStorage` 垫片 |
+| `exclude` | 默认 + `.tmp/**`、`**/.tmp/**` | 防止临时目录产物被测试发现 |
+| `resolve.alias` | `@` → `./src` | 与 Next.js `tsconfig.json` 路径别名一致 |
+
+### 覆盖率口径
+
+- `provider: v8`，`all: false`（未 import 的源码不计入 0%）。
+- `include: ['src/lib/**/*.{ts,tsx}']`：门禁只统计 `src/lib` 业务逻辑层。
+- `exclude`：测试文件、`src/lib/i18n/locales/**`、`src/lib/i18n/schema/**`、`src/types/**`，以及薄封装 / 外部 SDK 模块 `auth.ts`、`supabase.ts`、`logger.ts`、`toast.ts`、`whimsy-copy.ts`。
+- 阈值：**lines 80% / branches 75% / functions 85% / statements 80%**。
+- 报告器：`text`、`json`、`html`，默认输出到 `coverage/`（已在 `.gitignore`，CI 上传为 `coverage-report` 产物）。
+
+> 注：`i18n/locales/**` 与 `i18n/schema/**` 为词条数据与类型定义，按配置排除在覆盖率统计之外；聚合器 `en.ts` / `zh-CN.ts` / `ja.ts` 与 `index.ts` 仍纳入统计。
+
+## 常用命令
+
+| 命令 | 说明 |
+|---|---|
+| `npm test` | 运行全部测试（`vitest run`） |
+| `npm run test:coverage` | 带覆盖率运行，低于阈值时失败 |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run lint` | `next lint` |
+| `npm run format:check` | Prettier 格式检查 |
+| `npm run check` | 依次执行 `typecheck` + `lint` + `test` |
+
+运行单个文件：`npx vitest run src/lib/config-service.test.ts`。
+
+## 测试文件布局
+
+当前共 **37 个**测试文件（`*.test.ts` / `*.test.tsx`），与被测模块同目录：
+
+| 目录 | 代表文件 | 覆盖内容 |
+|---|---|---|
+| `src/lib/` | `config-service.test.ts`、`config-sync.test.ts`、`shareable-config.test.ts`、`config-history.test.ts`、`config-totals`（含于 store 测试） | 保存链路与校验、合并策略、分享编解码、版本历史 |
+| `src/lib/stores/` | `config-store.*.test.ts`（按 action 拆分 8 个）、`compare-store.test.ts`、`user-store.test.ts`、`config-ui-store.test.ts` | Store 状态与派生计算 |
+| `src/lib/hooks/` | `use-shared-config.test.ts`、`useKeyboardShortcuts.test.ts` | Hook 行为与边界 |
+| `src/lib/i18n/` | `i18n.test.ts` | 回退链、语言切换与持久化 |
+| `src/lib/`（其它） | `supabase.test.ts`、`supabase-service.test.ts`、`env.test.ts`、`env.placeholder.test.ts`、`storage.test.ts`、`auth.test.ts`、`auth-validators.test.ts`、`toast.test.ts`、`utils.test.ts` | 环境配置、云端服务、校验与工具 |
+| `src/components/` | `SyncProvider.test.tsx`、`SummaryPanel.test.tsx`、`BuildList.test.tsx`、`OnboardingGuide.test.tsx`、`ErrorBoundary.test.tsx`、`LoadingScreen.test.tsx`、`Skeleton.test.tsx` | 组件渲染与交互 |
+| `src/` | `middleware.test.ts` | 安全响应头与 middleware 行为 |
+
+## 编写要求与示例
+
+1. **隔离外部状态**：每个用例前清理 `localStorage`（memory shim 的 `clear()`）并重置 Store；对 Supabase 模块用 `vi.mock` 模拟（如 `supabase-service.test.ts`、`config-service.test.ts`）。
+2. **不访问真实网络 / 真实配置**：禁止连真实 Supabase 项目，禁止依赖开发者本机环境变量；环境变量用 `vi.stubEnv` 或直接 mock `env.ts`。
+3. **测试名称与行为对应**：`describe('模块', () => it('should ...'))`，断言实际返回值或 store 状态变化。
+4. **覆盖边界**：空值、非法输入、超长分享字符串（>10000 字符）、并发保存（in-flight 锁）、云端异常错误码 `42501` / `PGRST301` 等。
+
+示例（Store 行为测试）：
+
+```ts
+import { beforeEach, describe, expect, it } from 'vitest';
+import { useConfigStore } from './config-store';
+
+describe('useConfigStore.setActiveType', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    useConfigStore.setState(useConfigStore.getInitialState(), true);
   });
 
-  it('should return null user when not authenticated', () => {
-    const { result } = renderHook(() => useAuth());
-    expect(result.current.user).toBeNull();
-  });
-
-  it('should set user on successful login', async () => {
-    const mockUser = { uid: '123', email: 'test@example.com' };
-    (firebase.auth.signInWithPopup as any).mockResolvedValueOnce({
-      user: mockUser,
-    });
-
-    const { result } = renderHook(() => useAuth());
-    await result.current.loginWithGoogle();
-
-    expect(result.current.user).toEqual(mockUser);
+  it('切换车型后重置为对应默认组件并清空配置标识', () => {
+    useConfigStore.getState().setActiveType('MTB');
+    const state = useConfigStore.getState();
+    expect(state.activeType).toBe('MTB');
+    expect(state.configId).toBeNull();
+    expect(state.components.length).toBeGreaterThan(0);
   });
 });
 ```
 
-### 2. Mock Next.js 路由
-
-```typescript
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({
-    push: vi.fn(),
-    replace: vi.fn(),
-    refresh: vi.fn(),
-    back: vi.fn(),
-  }),
-  usePathname: () => '/build',
-  useSearchParams: () => new URLSearchParams(),
-}));
-```
-
-### 3. Mock Context/Providers
-
-```typescript
-// 创建测试用 Provider wrapper
-function TestWrapper({ children, initialValue = {} }) {
-  return (
-    <AuthProvider {...initialValue}>
-      <ThemeProvider>
-        {children}
-      </ThemeProvider>
-    </AuthProvider>
-  );
-}
-
-// 使用
-render(<Component />, { wrapper: TestWrapper });
-```
-
----
-
-## 集成测试规范
-
-### 组件交互测试
-
-```typescript
-// components/BuildEditor/BuildEditor.integration.test.tsx
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
-import { BuildEditor } from './BuildEditor';
-import { AppProvider } from '@/contexts/AppContext';
-
-describe('BuildEditor Integration', () => {
-  it('should update preview when bike type changes', async () => {
-    render(
-      <AppProvider>
-        <BuildEditor />
-      </AppProvider>
-    );
-
-    const mtbButton = screen.getByTestId('sidebar-mtb');
-    fireEvent.click(mtbButton);
-
-    await waitFor(() => {
-      const preview = screen.getByTestId('preview-type');
-      expect(preview).toHaveTextContent('MTB');
-    });
-  });
-
-  it('should open library modal when navbar button is clicked', () => {
-    render(
-      <AppProvider>
-        <BuildEditor />
-      </AppProvider>
-    );
-
-    const libraryButton = screen.getByTestId('library-btn');
-    fireEvent.click(libraryButton);
-
-    const modal = screen.getByRole('dialog');
-    expect(modal).toBeInTheDocument();
-  });
-});
-```
-
----
-
-## E2E 测试规范
-
-### Playwright 配置（可选）
-
-虽然当前项目未配置 E2E 测试，但建议为关键用户流程添加：
-
-**测试场景**:
-
-1. **用户登录流程**
-   - 访问应用
-   - 点击登录按钮
-   - 完成 Google OAuth
-   - 验证用户信息显示
-
-2. **配置自行车流程**
-   - 选择车型（Road/MTB/Fold）
-   - 修改组件
-   - 验证价格和重量更新
-   - 保存配置
-
-3. **库管理流程**
-   - 打开库模态框
-   - 查看已保存配置
-   - 加载配置到编辑器
-   - 删除配置
-
-**示例**（Playwright）:
-
-```typescript
-// e2e/configure-bike.spec.ts
-import { test, expect } from '@playwright/test';
-
-test.describe('Bike Configuration', () => {
-  test('should switch bike types', async ({ page }) => {
-    await page.goto('/');
-
-    await page.click('[data-testid="sidebar-mtb"]');
-    await expect(page.locator('[data-testid="preview-type"]')).toHaveText('MTB');
-
-    await page.click('[data-testid="sidebar-fold"]');
-    await expect(page.locator('[data-testid="preview-type"]')).toHaveText('Fold');
-  });
-
-  test('should update total cost when component changes', async ({ page }) => {
-    await page.goto('/');
-
-    const initialCost = await page.locator('[data-testid="total-cost"]').textContent();
-
-    await page.click('[data-testid="component-selector-btn"]');
-    await page.click('[data-testid="component-option"]:first');
-
-    const newCost = await page.locator('[data-testid="total-cost"]').textContent();
-    expect(newCost).not.toBe(initialCost);
-  });
-
-  test('should save configuration after login', async ({ page }) => {
-    await page.goto('/');
-
-    await page.click('[data-testid="login-btn"]');
-    await page.fill('[data-testid="email-input"]', 'test@example.com');
-    await page.fill('[data-testid="password-input"]', 'password');
-    await page.click('[data-testid="submit-login"]');
-
-    await page.click('[data-testid="save-btn"]');
-    await expect(page.locator('[data-testid="notification"]')).toContainText('Saved');
-  });
-});
-```
-
----
-
-## 测试覆盖率要求
-
-### 覆盖率阈值
-
-```typescript
-// vitest.config.ts
-coverage: {
-  thresholds: {
-    statements: 80,   // ≥ 80%
-    branches: 75,     // ≥ 75%
-    functions: 85,    // ≥ 85%
-    lines: 80         // ≥ 80%
-  }
-}
-```
-
-### 运行覆盖率检查
-
-```bash
-npm run test:coverage
-```
-
-**生成报告**：
-
-- Terminal 中的文本摘要
-- HTML 报告在 `coverage/index.html`
-- JSON 报告在 `coverage/coverage-final.json`
-
-### 排除文件
-
-以下文件不计入覆盖率：
-
-- `*.test.ts` / `*.spec.ts` (测试文件本身)
-- `main.ts` / `main.tsx` (入口文件)
-- `env.*.ts` (环境配置)
-- `*.d.ts` (类型声明)
-- `index.ts` (重导出文件)
-
----
-
-## 测试最佳实践
-
-### ✅ 推荐做法
-
-1. **每个测试独立**：
-
-   ```typescript
-   beforeEach(() => {
-     vi.clearAllMocks();
-   });
-   ```
-
-2. **使用描述性测试名称**：
-
-   ```typescript
-   it('should call onSync callback when save button is clicked', () => {
-     // ...
-   });
-   ```
-
-3. **Arrange-Act-Assert 模式**：
-
-   ```typescript
-   it('should calculate total cost', () => {
-     // Arrange
-     const components = [{ price: 100 }, { price: 200 }];
-
-     // Act
-     const total = calculateTotal(components);
-
-     // Assert
-     expect(total).toBe(300);
-   });
-   ```
-
-4. **Mock 外部依赖**：
-
-   ```typescript
-   vi.mock('@/lib/firebase', () => ({
-     auth: {
-       signInWithPopup: vi.fn(),
-     },
-   }));
-   ```
-
-5. **测试边界条件**：
-   ```typescript
-   it('should handle empty component list', () => {
-     const total = calculateTotal([]);
-     expect(total).toBe(0);
-   });
-
-   it('should handle maximum components (50)', () => {
-     const maxComponents = Array(50).fill(mockComponent);
-     const result = validateConfiguration({ components: maxComponents });
-     expect(result.valid).toBe(true);
-   });
-   ```
-
-### ❌ 避免的做法
-
-1. **测试实现细节**：
-
-   ```typescript
-   // ❌ Bad - Testing internal state
-   expect(component.state.internalValue).toBe(...);
-
-   // ✅ Good - Testing public API/output
-   expect(screen.getByText('Expected Value')).toBeInTheDocument();
-   ```
-
-2. **硬编码魔法数字**：
-
-   ```typescript
-   // ❌ Bad
-   expect(result).toBe(3.79);
-
-   // ✅ Good
-   const expectedWeight = BASE_WEIGHTS.Road + COMPONENT_WEIGHTS.reduce((sum, w) => sum + w, 0);
-   expect(result).toBeCloseTo(expectedWeight);
-   ```
-
-3. **测试之间共享状态**：
-
-   ```typescript
-   // ❌ Bad - Test order dependent
-   it('test 1', () => {
-     state.count = 5;
-   });
-
-   it('test 2', () => {
-     expect(state.count).toBe(5); // Depends on test 1
-   });
-
-   // ✅ Good - Each test sets up its own state
-   it('test 1', () => {
-     const state = createState({ count: 5 });
-     expect(state.count).toBe(5);
-   });
-   ```
-
-4. **过度使用 container/querySelector**：
-   ```typescript
-   // ❌ Bad - Implementation detail
-   const button = component.container.querySelector('.btn-primary');
-
-   // ✅ Good - Accessible query
-   const button = screen.getByRole('button', { name: /submit/i });
-   ```
-
----
-
-## 持续集成中的测试
-
-### GitHub Actions 示例
-
-```yaml
-# .github/workflows/test.yml
-name: Tests
-
-on: [push, pull_request]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run linter
-        run: npm run lint
-
-      - name: Run tests with coverage
-        run: npm run test -- --coverage
-
-      - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v4
-        with:
-          file: ./coverage/lcov.info
-```
-
----
-
-## 测试清单
-
-在提交 PR 前，确保：
-
-- [ ] 所有新代码都有对应的单元测试
-- [ ] Bug 修复包含回归测试
-- [ ] 测试覆盖率满足阈值要求
-- [ ] 所有测试通过（`npm run test`）
-- [ ] Lint 检查通过（`npm run lint`）
-- [ ] 没有 `console.log` 或 `fit`/`fdescribe`（focused tests）
-- [ ] Mock 数据合理且可维护
-- [ ] 测试名称清晰描述行为
-
----
+## 质量门禁
+
+- 提交前本地应通过：`npm run typecheck`、`npm run lint`、`npm run format:check`、`npm test`（或 `npm run check`）。
+- CI 额外运行 `npm run test:coverage`（阈值见上）与 `npm run build`，详见 [CI/CD](./ci-cd.md)。
+- 源码覆盖率下降时先补测试；排除项变更需有明确理由并在 PR 说明。
+
+## 常见问题
+
+| 问题 | 原因与处理 |
+|---|---|
+| 测试中报 `localStorage is undefined` | 确认 `vitest.setup.ts` 被加载（配置了 `setupFiles`），或该测试手动 stub |
+| Windows 下测试卡住 / 池启动失败 | 已固定 `pool: 'forks'`；仍失败时检查是否有残留进程并重试 |
+| 覆盖率未达阈值 | 查看 `coverage/` 下的 HTML 报告定位未覆盖分支；检查是否新增了未排除的 `src/lib` 文件 |
+| `.tmp/` 下脚本报错导致假红 | 配置已排除 `.tmp/**`；确认临时脚本不放在 `src/` 内 |
 
 ## 相关文档
 
-- [开发规范](./coding-standards.md)
-- [架构概览](../architecture/overview.md)
-- [数据模型](../api/data-models.md)
+- [CI/CD](./ci-cd.md)
+- [代码规范](./coding-standards.md)
+- [性能优化](../performance/optimization.md)
 
 ---
 
-**最后更新**: 2026-11-22
-**版本**: v4.4.12
+**最后更新**: 2026-12-30
+**版本**: v4.4.16

@@ -1,8 +1,8 @@
 # 功能模块说明
 
 > **路径**: `/docs/product/feature-modules.md`
-> **版本**: v4.4.13
-> **更新日期**: 2026-11-25
+> **版本**: v4.4.16
+> **更新日期**: 2026-12-30
 
 ## 概述
 
@@ -19,7 +19,7 @@
 | 价格与重量计算 | 实时反馈整车成本与重量                | `SummaryPanel.tsx`、`CostBreakdownChart.tsx`   | `config-totals.ts`（唯一口径）                               | `useTotalCost`、`useTotalWeight`      |
 | 配置库与对比   | 保存多方案、并排比较、加载历史        | `library/page.tsx`、`ComparePanel.tsx`         | `compare-store.ts`（最多 3 项）                              | `myConfigs[]`、`comparingConfigIds[]` |
 | 保存与云同步   | 本地草稿 + 登录用户跨设备同步         | `SummaryPanel.actions.tsx`、`SyncProvider.tsx` | `config-service.ts`、`supabase-service.ts`、`config-sync.ts` | `configId`、`userId`、`isSaving`      |
-| 认证           | 邮箱 / Google 登录、注册、登出        | `AuthModal.tsx`                                | `auth.ts`、`auth-validators.ts`                              | `useUserStore.userId`                 |
+| 认证           | 邮箱密码登录 / 注册 / 登出（Google 已预留未接入 UI） | `AuthModal.tsx`                                | `auth.ts`、`auth-validators.ts`                              | `useUserStore.userId`                 |
 | 分享链接       | 生成 / 还原带配置的 URL               | `ShareModal.tsx`、`use-shared-config.ts`       | `shareable-config.ts`（zod 校验）                            | `?config=`                            |
 | 版本历史       | 本地快照（最多 10 条）                | `VersionHistory.tsx`                           | `config-history.ts`                                          | `ConfigSnapshot[]`                    |
 | 引导与彩蛋     | 新手引导、庆祝动效、Konami 彩蛋       | `OnboardingGuide.tsx`、`DelightLayer.tsx`      | `onboarding-steps.ts`、`whimsy-copy.ts`                      | `veloform_onboarding_v2`              |
@@ -45,8 +45,8 @@
 ### 2.3 价格与重量计算
 
 - **入口**：`SummaryPanel.tsx`、`CostBreakdownChart.tsx`
-- **公式**：`totalCost = Σ component.price`；`estimatedWeight = (BASE_WEIGHTS[type] + Σ component.weight) / WEIGHT_CONVERSION_FACTOR`。
-- **统一口径**：`src/lib/config-totals.ts`，禁止在组件内另写求和或硬编码换算系数。
+- **公式**：`totalCost = Σ max(0, price)`；`estimatedWeight = (BASE_WEIGHTS[type] + Σ max(0, weight)) / WEIGHT_CONVERSION_FACTOR`（Road 900 / MTB 1800 / Fold 2000 克，`WEIGHT_CONVERSION_FACTOR = 1000`）。
+- **统一口径**：`src/lib/config-totals.ts`，禁止在组件内另写求和或硬编码换算系数；负值价格 / 重量按 0 处理。
 
 ### 2.4 配置库与对比
 
@@ -104,7 +104,7 @@ sequenceDiagram
     participant C as config-sync
     participant R as Supabase RLS
 
-    U->>A: 邮箱 / Google 登录
+    U->>A: 邮箱密码登录 / 注册 / 登出
     A->>S: onAuthStateChange(user)
     S->>S: setUserId(uid)
     S->>R: SELECT configurations WHERE user_id=uid
@@ -159,5 +159,5 @@ flowchart LR
 ---
 
 **文档路径**: `/docs/product/feature-modules.md`
-**最后更新**: 2026-11-25
-**版本**: v4.4.13
+**最后更新**: 2026-12-30
+**版本**: v4.4.16

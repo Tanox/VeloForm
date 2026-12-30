@@ -131,7 +131,7 @@ src/
 │       └── LoadingScreen.tsx, SectionSkeleton.tsx, Modal.tsx, ThemeToggle.tsx
 │
 ├── lib/                         # 核心功能
-│   ├── i18n/                    # index.ts（store/t/持久化）+ en.ts / zh-CN.ts / ja.ts / types.ts
+│   ├── i18n/                    # index.ts（store/t/持久化）+ en/zh-CN/ja.ts 聚合器 + locales/{en,zh-CN,ja}/* + schema/* + types.ts
 │   ├── data/                    # component-details/（road / road-tires / mtb / fold）+ component-alternatives.ts
 │   ├── constants/               # app.ts（常量与版本）/ defaults.ts（默认配置）/ index.ts
 │   ├── stores/                  # config-store / config-ui-store / compare-store / user-store
@@ -197,7 +197,7 @@ src/
 
 - 使用 `useTranslation()` Hook 获取翻译
 - 支持 `en` / `zh-CN` / `ja` 三语切换（见 [国际化规范](./development/i18n-guidelines.md)）
-- 翻译文件位于 `src/lib/i18n/`（`en.ts` / `zh-CN.ts` / `ja.ts` + `types.ts`）
+- 翻译文件位于 `src/lib/i18n/`：聚合器 `en.ts` / `zh-CN.ts` / `ja.ts`，分片词条在 `locales/{en,zh-CN,ja}/*`，类型契约在 `schema/*.ts` 与 `types.ts`
 
 ### 样式
 

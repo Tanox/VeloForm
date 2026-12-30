@@ -1,8 +1,8 @@
 # 环境配置
 
 > **路径**: `/docs/deployment/environments.md`
-> **版本**: v4.4.13
-> **更新日期**: 2026-11-25
+> **版本**: v4.4.16
+> **更新日期**: 2026-12-30
 
 ## 概述
 
@@ -14,18 +14,21 @@
 
 ## 一、环境变量契约
 
-| 变量                            | 必填 | 作用域     | 示例                                             | 用途                                   |
-| :------------------------------ | :--- | :--------- | :----------------------------------------------- | :------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`      | ✅   | 客户端可见 | `https://abcxyz.supabase.co`                     | Supabase 项目地址                      |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ✅   | 客户端可见 | `eyJhbGciOi...`                                  | anon public key，用于 PostgREST / Auth |
-| `APP_URL`                       | 否   | 构建期     | `http://localhost:3000` / `https://veloform.app` | 站点绝对地址                           |
+| 变量                                | 必填 | 作用域     | 示例                                             | 用途                                                       |
+| :---------------------------------- | :--- | :--------- | :----------------------------------------------- | :--------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`          | ✅   | 客户端可见 | `https://abcxyz.supabase.co`                     | Supabase 项目地址                                          |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`     | ✅   | 客户端可见 | `eyJhbGciOi...`                                  | anon public key，用于 PostgREST / Auth                     |
+| `NEXT_PUBLIC_GA_MEASUREMENT_ID`     | 否   | 客户端可见 | `G-XXXXXXXXXX`                                   | GA4 衡量 ID；仅生产环境且格式为 `G-*` 时加载脚本           |
+| `APP_URL`                           | 否   | 构建期     | `http://localhost:3000` / `https://veloform.app` | 预留，当前代码未读取                                       |
+| `SUPABASE_SERVICE_ROLE_KEY`         | 否   | 仅服务端   | —                                                | 预留，当前代码未读取；严禁暴露给客户端                     |
 
 ### 配置规则
 
-1. 仅使用 `NEXT_PUBLIC_*` 前缀暴露 **anon key**；**严禁**把 `service_role` 写入任何前端可见变量。
-2. `.env.example` 含占位值，本地复制为 `.env` 后替换；`isSupabaseConfigured()` 会拒绝占位 URL。
+1. 仅使用 `NEXT_PUBLIC_*` 前缀暴露 **anon key** 与 GA ID；**严禁**把 `service_role` 写入任何前端可见变量。
+2. `.env.example` 含占位值，本地复制为 `.env` 后替换；`isSupabaseConfigured()` 与 `isEnvPlaceholder()` 会拒绝 `YOUR_*` 占位值。
 3. 本地 `.env*` 由 `.gitignore` 忽略；生产密钥只在 Vercel 环境变量面板配置。
-4. 环境变量缺失时：`getSupabaseClient()` 返回 `null`，云端功能降级为本地模式，UI 给出提示（不静默伪装成功）。
+4. 环境变量缺失时：`getSupabaseClient()` 返回 `null`，云端功能降级为本地模式，UI 给出提示（不静默伪装成功）；`src/lib/env.ts` 仅输出告警日志，不阻断启动。
+5. GA4 接线见 `src/components/google-analytics.tsx`：`NODE_ENV !== 'production'` 或 ID 不匹配 `^G-[A-Z0-9-]+$` 时不渲染任何脚本。
 
 ---
 
@@ -42,7 +45,7 @@
    | `20260718000000_harden_rls_select_policy.sql`          | SELECT 策略收紧为所有者 |
    | `20261110000000_numeric_precision_and_constraints.sql` | 数值精度与约束          |
 
-3. Authentication → Providers：启用 Email；需要时启用 Google 并提供 Client ID / Secret。
+3. Authentication → Providers：启用 Email；Google OAuth 可预留开启，但当前应用界面未接入 Google 登录。
 4. Authentication → URL Configuration：将各环境站点地址与回调地址加入 Site URL / Redirect URLs。
 
 ### 权限矩阵（RLS）
@@ -70,6 +73,8 @@
 }
 ```
 
+（`vercel.json` 另含静态资源 `Cache-Control` 响应头，详见 [CI/CD 流程](../development/ci-cd.md)。）
+
 | 设置项           | 值              | 说明                  |
 | :--------------- | :-------------- | :-------------------- |
 | Framework Preset | Next.js         | 与 `vercel.json` 一致 |
@@ -83,13 +88,14 @@
 
 ## 四、CI 运行参数
 
-| 项         | 值                                                      |
-| :--------- | :------------------------------------------------------ |
-| Node 版本  | 20（与 `.nvmrc` 一致）                                  |
-| 安装命令   | `npm ci`                                                |
-| 并行任务   | `lint` / `test:coverage` / `build`                      |
-| 覆盖率门槛 | `lines 80 / branches 75 / functions 85 / statements 80` |
-| 临时目录   | 构建产物写入 `.tmp/next/build`；门禁忽略 `.tmp/**`      |
+| 项         | 值                                                                                       |
+| :--------- | :--------------------------------------------------------------------------------------- |
+| 触发       | `push` / `pull_request` 到 `main`、`dev`                                                 |
+| Node 版本  | 20（与 `.nvmrc` 一致）                                                                   |
+| 安装命令   | `npm ci`                                                                                 |
+| Jobs       | `lint`（lint → typecheck → format:check）、`test`（test:coverage）、`build`（依赖前两者） |
+| 覆盖率门槛 | `lines 80 / branches 75 / functions 85 / statements 80`                                  |
+| 临时目录   | 本地隔离构建可 `npm run build:tmp` 写入 `.tmp/next/build`；CI / Vercel 默认 `.next/`      |
 
 > 本机 `.nvmdrc`（26.13.1）为未跟踪的本地工具配置，不作为 CI / 部署基线。
 
@@ -125,5 +131,5 @@ curl -s 'https://<project-ref>.supabase.co/rest/v1/configurations?select=id' \
 ---
 
 **文档路径**: `/docs/deployment/environments.md`
-**最后更新**: 2026-11-25
-**版本**: v4.4.13
+**最后更新**: 2026-12-30
+**版本**: v4.4.16

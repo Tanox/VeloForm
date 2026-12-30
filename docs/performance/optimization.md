@@ -1,319 +1,77 @@
-# 性能优化规范
+# 性能优化指南
 
-> **路径**: `/docs/performance/optimization.md`  
-> **版本**: v4.4.7  
-> **更新日期**: 2026-05-05
+> **路径**: `/docs/performance/optimization.md`
+> **版本**: v4.4.16
+> **更新日期**: 2026-12-30
 
-## 概述
+## 目标与原则
 
-> **⚠️ 技术栈对齐说明（2026-10-14 更新）**
-> 本文档早期版本以 **Angular / Firestore / Three.js** 描述性能策略，已于 v3.4→v4.x 迁移中弃用。
-> 当前生产技术栈为 **Next.js 14 App Router（Server Components 静态渲染）+ React 18 + Zustand + Supabase**，详见 [`/docs/SPEC.md`](../SPEC.md)。
-> 文中「Angular / OnPush / Signal / Firestore 查询缓存 / 3D 渲染」等段落属**历史参考**。实际可落地的等效实践：
->
-> - 路由级代码分割由 Next.js App Router 自动完成；重型模态框（如 `ComponentDetailModal`）已 `lazy()` 懒加载
-> - 状态更新经 Zustand 细粒度 selector 订阅，避免无关重渲染
-> - 数据层使用 Supabase 客户端查询 + 浏览器 `localStorage` 缓存用户配置列表
->   核心性能目标（LCP < 2s、FID < 100ms、Bundle < 1.5MB）仍适用，建议用 Lighthouse 在 CI 中复核。
+- **首屏优先**：首页优先渲染核心配置器（车型选择、组件清单、摘要条），营销区块延后加载。
+- **减少无效重渲染**：状态订阅保持原子化，派生计算按需执行。
+- **构建稳健**：不依赖构建期外网（字体、图片走本地 / 白名单），避免 CI 与离线环境失败。
+- **尊重用户偏好**：系统开启「减少动态效果」时降低动画与过渡。
 
-本文档定义了 Veloform 项目的性能优化标准和最佳实践，涵盖前端性能、Angular 性能、3D 渲染性能和后端性能等方面。
+## 已落地的优化
 
----
+| 类别 | 实现 | 位置 |
+|---|---|---|
+| 首屏代码分包 | `Pricing`、`Cta`、`RecommendedConfigs` 使用 `next/dynamic` 动态导入 | `src/app/page.tsx` |
+| 原子状态订阅 | 每个 store 提供细粒度 selector（如 `useActiveType`、`useComponents`、`useTotalCost`、`useTotalWeight`），避免整对象订阅 | `src/lib/stores/*.ts` |
+| 派生值不落存储 | 总价与重量由 `calculateTotals()` 即时计算，避免重复存储与失同步 | `src/lib/config-totals.ts` |
+| 字体加载策略 | 不使用 `next/font/google`；字体通过 `globals.css` 的 `--font-display` / `--font-sans` CSS 变量定义并包含系统字体栈回退，构建不依赖外网 | `src/app/globals.css`、`src/app/layout.tsx` |
+| 样式拆分 | 全局样式按目录拆分为 `src/app/styles/` 下 `design-system`（15）、`preflight`（4）、`tokens`（1）、`utilities`（15）共 35 个分片，由 `npm run split:styles`（`scripts/split-styles.mjs`）生成 | `src/app/styles/` |
+| CSS 管道 | PostCSS + Tailwind CSS + Autoprefixer，生产构建自动压缩与加前缀 | `postcss.config.mjs`、`tailwind.config.mjs` |
+| 图片白名单 | `next.config.mjs` 的 `images.remotePatterns` 仅允许 Supabase Storage、Unsplash、`trae-api-cn.mchost.guru`，与 CSP `img-src` 一致 | `next.config.mjs`、`src/middleware.ts` |
+| 静态资源缓存 | middleware 对 `/_next/static`、`/_next/image` 与静态扩展名设置 `Cache-Control: public, max-age=31536000, immutable`；`vercel.json` 为 `/assets/*`、`.js`、`.css` 设置长缓存，`.ico` / `.svg` 为 86400 | `src/middleware.ts`、`vercel.json` |
+| 减少动态效果 | `useClientReducedMotion()` 封装 framer-motion 的 `useReducedMotion`，SSR 与首帧返回稳定默认值，避免水合不一致；组件按偏好跳过动画 | `src/lib/hooks/use-client-reduced-motion.ts` |
+| 主题切换防闪烁 | `next-themes` 启用 `disableTransitionOnChange`，切换主题时禁用过渡 | `src/app/providers.tsx` |
+| 水合安全 | 所有持久化 store `skipHydration: true`，由 `SyncProvider` 在客户端统一 `rehydrate()`，避免 SSR/CSR 不一致 | `src/lib/stores/*.ts`、`src/components/layout/SyncProvider.tsx` |
+| 并发保存保护 | 模块级 `saveInFlight` 锁合并在途保存请求，避免重复 insert | `src/lib/config-service.ts` |
+| 安全存储读写 | `safeJSONStorage` / `safeLocalStorage()` 捕获异常并降级，避免存储异常阻塞渲染 | `src/lib/storage.ts` |
+| 第三方脚本 | GA4 仅在 `NODE_ENV === 'production'` 且配置了合法 `NEXT_PUBLIC_GA_MEASUREMENT_ID` 时以 `strategy="afterInteractive"` 加载，开启 `anonymize_ip` | `src/components/google-analytics.tsx` |
+| 隔离构建产物 | 本地可通过 `NEXT_DIST_DIR=.tmp/next/build` 或 `npm run build:tmp` 将构建输出放到 `.tmp/`，默认仍为 `.next`（Vercel 约定） | `next.config.mjs`、`scripts/build-tmp.mjs` |
+| 国际化字典内联 | `en` / `zh-CN` / `ja` 词条按 schema 与 locales 拆分并以静态 TS 模块打包，无运行时网络请求 | `src/lib/i18n/` |
+| 错误边界 | `ClientErrorBoundary` 包裹应用，避免单点异常导致整页白屏 | `src/components/layout/ClientErrorBoundary.tsx` |
 
-## 1. 前端性能优化
+## 性能指标与度量方式
 
-### 1.1 Bundle Size 优化
+当前仓库**未建立性能基线**（无 Lighthouse CI / Web Vitals 上报 / bundle 体积门禁），可手动度量：
 
-#### 代码分割策略
+| 指标 | 建议目标 | 度量方式 |
+|---|---|---|
+| LCP | < 2.5s（4G / 中端移动设备） | Chrome DevTools Performance / Lighthouse |
+| INP | < 200ms | Lighthouse / Web Vitals 扩展 |
+| CLS | < 0.1 | Lighthouse |
+| 首屏 JS | 以构建输出为准，逐步下降 | `npm run build` 输出的 Route 尺寸表 |
+| 首屏 CSS | 以构建输出为准 | 同上 |
 
-- 使用 Angular 的 `loadChildren` 进行路由级懒加载
-- 第三方库按需导入（如 Three.js 只导入必要模块）
-- 移除未使用的依赖
+说明：`package.json` **未提供 `analyze` 脚本**，也未引入 `@next/bundle-analyzer`；如需分析产物可使用 `npm run build:tmp` 后检查 `.tmp/next/build/static/` 下的 chunk 大小。
 
-#### 依赖优化
+## 后续优化方向
 
-```typescript
-// 不好的做法：导入整个库
-import * as THREE from 'three';
+详细评估与实施方案见 [优化建议与未来展望](../optimization/improvements.md)：
 
-// 好的做法：按需导入
-import { Scene, PerspectiveCamera, WebGLRenderer } from 'three';
-```
+- **OPT-01**：继续为首屏外弹窗 / 图表组件（`ComponentDetailModal`、`ShareModal`、`VersionHistory` 等）评估 `next/dynamic` 分包。
+- **OPT-02**：评估 `src/app/styles/` 分片按需加载的收益（当前为全局入口统一导入）。
+- **OPT-03**：装饰性动效组件延迟加载与减少动态效果的进一步落实。
+- **OPT-04 / OPT-08 / OPT-09**：服务层解耦、请求超时与重试、错误分支回归测试。
 
-#### 构建优化配置
+## 优化时的注意事项
 
-```json
-// angular.json 中的优化配置
-{
-  "optimization": true,
-  "outputHashing": "all",
-  "sourceMap": false,
-  "extractCss": true,
-  "namedChunks": false,
-  "aot": true,
-  "statsJson": false
-}
-```
+1. 动态导入的区块需保留骨架屏或占位高度，避免 CLS 上升（仓库已有 `SectionSkeleton` / `Skeleton` 组件可复用）。
+2. 引入新字体或外部资源前，同步更新 CSP 白名单并评估对构建离线性的影响。
+3. 修改样式拆分逻辑后运行 `npm run split:styles` 并确认 `format:check` 与 `build` 通过。
+4. 不新增 `next/font/google` 等构建期外网依赖。
+5. 改动性能相关代码后按 [测试指南](../development/testing.md) 与 [CI/CD](../development/ci-cd.md) 运行本地门禁。
 
-### 1.2 懒加载策略
+## 相关文档
 
-#### 组件懒加载
-
-```typescript
-// src/routes.ts
-export const routes: Route[] = [
-  {
-    path: 'config/:id',
-    loadComponent: () =>
-      import('./app/components/component-selector').then((c) => c.ComponentSelectorComponent),
-  },
-];
-```
-
-#### 图片懒加载
-
-- 使用 `loading="lazy"` 属性
-- 对于 Three.js 纹理，使用异步加载
-
-### 1.3 缓存策略
-
-#### 静态资源缓存
-
-- CSS/JS 文件使用内容哈希命名
-- 设置适当的 Cache-Control 响应头
-- 使用 Service Worker 进行离线缓存
-
-#### 数据缓存
-
-- Firestore 查询结果缓存到内存
-- 使用 `localStorage` 缓存用户配置列表
-- 设置合理的缓存失效时间
+- [架构概览](../architecture/overview.md)
+- [优化建议](../optimization/improvements.md)
+- [CI/CD](../development/ci-cd.md)
+- [任务清单](../tasks.md)
 
 ---
 
-## 2. Angular 性能优化
-
-### 2.1 Signal 优化模式
-
-#### 避免不必要的计算
-
-```typescript
-// 不好的做法：每次访问都会重新计算
-const totalWeight = computed(() => {
-  const componentWeight = components().reduce((sum, c) => sum + c.weight / 1000, 0);
-  return baseWeight() + componentWeight;
-});
-
-// 好的做法：缓存计算结果（Angular Signal 已自动优化）
-// Signal 的 computed 会自动缓存，只有依赖变化时才重新计算
-```
-
-#### 批量更新信号
-
-```typescript
-// 使用 batchUpdate 减少变更检测次数
-import { batchUpdate } from '@angular/core';
-
-batchUpdate(() => {
-  components.set(newComponents);
-  activeType.set(newType);
-});
-```
-
-### 2.2 变更检测优化
-
-#### OnPush 策略
-
-所有组件必须使用 `ChangeDetectionStrategy.OnPush`：
-
-```typescript
-@Component({
-  selector: 'app-preview',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: '...',
-})
-export class PreviewComponent {}
-```
-
-#### 避免不必要的绑定
-
-- 使用 `trackBy` 优化列表渲染
-- 避免在模板中调用方法
-
-### 2.3 虚拟滚动
-
-对于大型组件列表，考虑使用虚拟滚动：
-
-```typescript
-import { ScrollingModule } from '@angular/cdk/scrolling';
-
-// 模板中使用
-<cdk-virtual-scroll-viewport itemSize="60">
-  <div *cdkVirtualFor="let component of components; trackBy: trackById">
-    {{ component.name }}
-  </div>
-</cdk-virtual-scroll-viewport>
-```
-
----
-
-## 3. 3D 渲染性能
-
-### 3.1 Three.js 优化技巧
-
-#### 几何体优化
-
-- 使用尽可能少的几何体
-- 合并静态几何体
-- 使用 LOD（Level of Detail）技术
-
-#### 材质优化
-
-- 减少纹理数量和大小
-- 使用压缩纹理格式
-- 复用材质对象
-
-#### 渲染循环优化
-
-```typescript
-// 使用 requestAnimationFrame
-function animate() {
-  requestAnimationFrame(animate);
-
-  // 只在需要时更新
-  if (needsUpdate) {
-    bikeGroup.rotation.y += 0.005;
-  }
-
-  renderer.render(scene, camera);
-}
-```
-
-### 3.2 内存管理
-
-#### 资源清理
-
-```typescript
-// 组件销毁时清理 Three.js 资源
-ngOnDestroy() {
-  if (this.renderer) {
-    this.renderer.dispose();
-  }
-  if (this.bikeGroup) {
-    this.bikeGroup.traverse((object) => {
-      if (object instanceof THREE.Mesh) {
-        object.geometry.dispose();
-        object.material.dispose();
-      }
-    });
-  }
-}
-```
-
-#### 避免内存泄漏
-
-- 及时移除事件监听器
-- 清理动画帧引用
-- 释放不再使用的对象
-
----
-
-## 4. 后端性能优化
-
-### 4.1 Firestore 查询优化
-
-#### 索引优化
-
-- 创建复合索引支持复杂查询
-- 避免全表扫描
-- 使用 `where()` 过滤数据
-
-#### 查询缓存
-
-```typescript
-// 使用内存缓存查询结果
-private componentCache = new Map<string, ConfigComponent[]>();
-
-async getComponentsByType(bikeType: BikeType): Promise<ConfigComponent[]> {
-  const cacheKey = bikeType;
-  if (this.componentCache.has(cacheKey)) {
-    return this.componentCache.get(cacheKey)!;
-  }
-
-  const snapshot = await getDocs(
-    query(
-      collection(db, 'components'),
-      where('bikeType', '==', bikeType)
-    )
-  );
-
-  const components = snapshot.docs.map(doc => doc.data() as ConfigComponent);
-  this.componentCache.set(cacheKey, components);
-
-  return components;
-}
-```
-
-### 4.2 批量操作
-
-#### 批量写入
-
-```typescript
-// 使用批量写入减少网络请求
-const batch = writeBatch(db);
-
-configurations.forEach((config) => {
-  batch.set(doc(db, 'configurations', config.id!), config);
-});
-
-await batch.commit();
-```
-
----
-
-## 5. 性能监控与基准测试
-
-### 5.1 性能指标
-
-| 指标         | 目标值  | 测量方式                       |
-| ------------ | ------- | ------------------------------ |
-| 首屏加载时间 | < 2s    | LCP (Largest Contentful Paint) |
-| 交互响应时间 | < 100ms | FID (First Input Delay)        |
-| Bundle Size  | < 1.5MB | 构建输出大小                   |
-| 内存使用     | < 500MB | Chrome DevTools                |
-
-### 5.2 监控工具
-
-- **Lighthouse**: 综合性能评估
-- **Chrome DevTools**: 实时性能分析
-- **Firebase Performance Monitoring**: 生产环境监控
-
-### 5.3 性能回归检测
-
-在 CI/CD 流程中添加性能基准测试：
-
-```bash
-# package.json 脚本
-"scripts": {
-  "perf": "lighthouse --view --throttling.cpuSlowdownMultiplier=4"
-}
-```
-
----
-
-## 性能优化最佳实践清单
-
-| 类别          | 最佳实践                       |
-| ------------- | ------------------------------ |
-| **Bundle**    | 使用懒加载，按需导入           |
-| **Angular**   | OnPush + Signal 组合           |
-| **3D**        | 复用几何体和材质，及时清理资源 |
-| **Firestore** | 使用索引和查询缓存             |
-| **监控**      | 定期运行 Lighthouse 检查       |
-
----
-
-**文档路径**: `/docs/performance/optimization.md`  
-**最后更新**: 2026-05-05  
-**版本**: v4.4.7
+**最后更新**: 2026-12-30
+**版本**: v4.4.16

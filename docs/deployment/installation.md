@@ -1,8 +1,8 @@
 # 安装与部署指南
 
 > **路径**: `/docs/deployment/installation.md`
-> **版本**: v4.4.15
-> **更新日期**: 2026-11-25
+> **版本**: v4.4.16
+> **更新日期**: 2026-12-30
 
 ## 概述
 
@@ -62,7 +62,7 @@ npm ci          # 推荐：严格按 package-lock.json 安装（与 CI 一致）
    | 2    | `supabase/migrations/20260718000000_harden_rls_select_policy.sql`          | SELECT 策略收紧为仅所有者                                  |
    | 3    | `supabase/migrations/20261110000000_numeric_precision_and_constraints.sql` | 数值精度与约束加固                                         |
 
-4. 在 **Authentication → Providers** 启用 Email（以及需要的 Google OAuth），并在 **URL Configuration** 将站点地址与重定向地址指向本地或部署域名。
+4. 在 **Authentication → Providers** 启用 Email（当前界面仅支持邮箱 / 密码登录；Google OAuth 可预留开启但未接入 UI），并在 **URL Configuration** 将站点地址与重定向地址指向本地或部署域名。
 
 ### 步骤 4：配置环境变量
 
@@ -73,12 +73,14 @@ cp .env.example .env
 编辑 `.env`：
 
 ```bash
-APP_URL="http://localhost:3000"
 NEXT_PUBLIC_SUPABASE_URL="https://<project-ref>.supabase.co"
 NEXT_PUBLIC_SUPABASE_ANON_KEY="<anon public key>"
+# 可选：GA4 衡量 ID（仅生产环境且格式合法时加载）
+# NEXT_PUBLIC_GA_MEASUREMENT_ID="G-XXXXXXXXXX"
+# APP_URL 为 .env.example 中的预留项，当前代码未读取
 ```
 
-> 占位值 `YOUR_SUPABASE_URL` / `YOUR_SUPABASE_ANON_KEY` 会被 `isSupabaseConfigured()` 判定为未配置，必须替换。禁止把 `service_role` 写入任何 `NEXT_PUBLIC_*` 变量。
+> 占位值 `YOUR_SUPABASE_URL` / `YOUR_SUPABASE_ANON_KEY` 会被 `isSupabaseConfigured()` 判定为未配置，必须替换。禁止把 `service_role` 写入任何 `NEXT_PUBLIC_*` 变量；`SUPABASE_SERVICE_ROLE_KEY` 当前代码未读取，仅在服务端场景预留。
 
 ### 步骤 5：启动与验证
 
@@ -126,7 +128,8 @@ npm run dev
    | :------------------------------ | :----------- | :--------------- | :--------------------- |
    | `NEXT_PUBLIC_SUPABASE_URL`      | dev 项目 URL | staging 项目 URL | 生产项目 URL           |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | dev anon key | staging anon key | 生产 anon key          |
-   | `APP_URL`                       | 本地地址     | Preview 域名     | `https://veloform.app` |
+   | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | 可选（通常不填） | 可选         | 生产 GA4 ID（可选）    |
+   | `APP_URL`                       | 预留未读取   | 预留未读取       | 预留未读取             |
 
 3. 每个 Supabase 项目分别执行第三节的迁移脚本；不要在生产库直接试跑未经验证的 SQL。
 4. 在 Supabase **Auth → URL Configuration** 将各环境域名加入 Site URL / Redirect URLs。
@@ -186,5 +189,5 @@ npm run dev
 ---
 
 **文档路径**: `/docs/deployment/installation.md`
-**最后更新**: 2026-11-25
-**版本**: v4.4.13
+**最后更新**: 2026-12-30
+**版本**: v4.4.16

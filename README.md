@@ -108,7 +108,7 @@ src/
 │   ├── hooks/                        # useKeyboardShortcuts / use-shared-config / use-client-reduced-motion
 │   ├── constants/                    # app.ts（常量与版本）/ defaults.ts（三车型默认配置）
 │   ├── data/                         # component-alternatives.ts + component-details/（按车型与分类拆分）
-│   ├── i18n/                         # index.ts（store / t / 回退 / 持久化）+ en.ts / zh-CN.ts / ja.ts / types.ts
+│   ├── i18n/                         # index.ts（store / t / 回退 / 持久化）+ en.ts / zh-CN.ts / ja.ts 聚合器 + locales/{en,zh-CN,ja}/* + schema/* + types.ts
 │   ├── auth.ts / auth-validators.ts  # Supabase Auth 封装与输入校验
 │   ├── supabase.ts                   # Supabase 客户端（未配置时安全降级）
 │   ├── supabase-service.ts           # configurations 表 CRUD（错误显式抛出）
@@ -164,7 +164,7 @@ docs/                                 # 规范、架构、API、用户与部署�
    # 编辑 .env 填入 Supabase 项目的 URL 与 anon key
    ```
 
-   必需变量为 `NEXT_PUBLIC_SUPABASE_URL` 与 `NEXT_PUBLIC_SUPABASE_ANON_KEY`，未替换占位值时应用会安全降级为纯本地模式。`.env.example` 中的 `APP_URL`、`SUPABASE_SERVICE_ROLE_KEY`、`NEXT_PUBLIC_GA_MEASUREMENT_ID` 为可选 / 预留项，当前代码未读取，详见 [环境配置](./docs/deployment/environments.md)。
+   必需变量为 `NEXT_PUBLIC_SUPABASE_URL` 与 `NEXT_PUBLIC_SUPABASE_ANON_KEY`，未替换占位值时应用会安全降级为纯本地模式。`.env.example` 中的 `APP_URL` 与 `SUPABASE_SERVICE_ROLE_KEY` 当前代码未读取（预留）；`NEXT_PUBLIC_GA_MEASUREMENT_ID` 为可选，仅在生产环境且格式合法时由 `src/components/google-analytics.tsx` 加载 GA4。详见 [环境配置](./docs/deployment/environments.md)。
 
 4. **启动开发服务器**：
 
@@ -285,10 +285,10 @@ function MyComponent() {
 
 ### 添加新语言
 
-1. 在 `src/lib/i18n/` 目录下创建新的语言文件（如 `fr.ts`）
-2. 实现 `src/lib/i18n/types.ts` 中 `Translations` 接口的全部翻译键
-3. 在 `src/lib/i18n/index.ts` 中导入并注册新语言，同时更新 `getInitialLanguage` 枚举白名单
-4. 同步更新语言切换入口（`LanguageToggle` / Navbar）与 `i18n.test.ts`
+1. 在 `src/lib/i18n/locales/` 下新建语言目录（如 `fr/`），按 `schema/*.ts` 的命名空间补齐全部词条文件
+2. 在 `src/lib/i18n/` 新建聚合器（如 `fr.ts`），用 `satisfies Translations` 组装并确保编译期键对齐
+3. 在 `src/lib/i18n/index.ts` 中导入并注册新语言，同时更新 `getInitialLanguage` 的枚举白名单
+4. 同步更新语言切换入口（`LanguageToggle` 等）、`<html lang>` 相关处理与 `i18n.test.ts`
 
 ---
 
